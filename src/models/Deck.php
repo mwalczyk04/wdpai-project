@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Model;
 
+use App\ValueObject\DeckMetadata;
 use DateTimeImmutable;
 
 /**
@@ -117,5 +118,42 @@ final class Deck
     public function getUpdatedAt(): ?DateTimeImmutable
     {
         return $this->updatedAt;
+    }
+
+    public function getLanguageCode(): string
+    {
+        return strtoupper($this->language);
+    }
+
+    public function getLanguageLabel(): string
+    {
+        return self::ALLOWED_LANGUAGES[$this->language] ?? strtoupper($this->language);
+    }
+
+    public function getStatusLabel(): string
+    {
+        return self::ALLOWED_STATUSES[$this->status] ?? $this->status;
+    }
+
+    public function getShortDescription(int $maxLength = 80): string
+    {
+        if ($this->description === null || $this->description === '') {
+            return 'Brak opisu';
+        }
+
+        if (mb_strlen($this->description) <= $maxLength) {
+            return $this->description;
+        }
+
+        return rtrim(mb_substr($this->description, 0, $maxLength)) . '...';
+    }
+
+    public function applyMetadata(DeckMetadata $metadata): void
+    {
+        $this->title = $metadata->title;
+        $this->description = $metadata->description;
+        $this->language = $metadata->language;
+        $this->cefrLevel = $metadata->cefrLevel;
+        $this->status = $metadata->status;
     }
 }
