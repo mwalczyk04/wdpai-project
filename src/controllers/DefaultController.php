@@ -4,26 +4,27 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Repository\DeckRepositoryInterface;
+use App\Service\DeckService;
 
 /**
  * Handles the home dashboard and fallback 404 view.
  */
 final class DefaultController extends AppController
 {
-    public function __construct(private DeckRepositoryInterface $deckRepository)
+    public function __construct(private DeckService $deckService)
     {
     }
 
     public function index(): void
     {
-        $recentDecks = $this->deckRepository->findRecent(6);
+        $dashboardData = $this->deckService->getRecentDashboardDecks(6);
 
         $this->render('home', [
             'pageTitle' => 'VocabHub — Pulpit',
             'userName' => 'Michał',
             'dueCardsCount' => 15,
-            'recentDecks' => $recentDecks,
+            'recentDecks' => $dashboardData['decks'],
+            'cardCounts' => $dashboardData['cardCounts'],
         ]);
     }
 

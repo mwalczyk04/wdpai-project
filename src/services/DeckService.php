@@ -1,0 +1,282 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Service;
+
+use App\Dto\DeckFormDTO;
+use App\Exception\ValidationException;
+use App\Model\Card;
+use App\Model\Deck;
+use App\Repository\CardRepositoryInterface;
+use App\Repository\DeckRepositoryInterface;
+use App\ValueObject\CardContent;
+use App\ValueObject\DeckMetadata;
+use PDO;
+use Throwable;
+
+/**
+ * Coordinates deck and flashcard domain validation, queries, and transactional persistence.
+ */
+final class DeckService
+{
+    public function __construct(
+        private PDO $database,
+        private DeckRepositoryInterface $deckRepository,
+        private CardRepositoryInterface $cardRepository,
+    ) {
+    }
+
+    /**
+     * @return array{decks: list<Deck>, cardCounts: array<int, int>}
+     */
+    public function getCatalogDecks(): array
+    {
+        $decks = $this->deckRepository->findAll();
+
+        return [
+            'decks' => $decks,
+            'cardCounts' => $this->loadCardCounts($decks),
+        ];
+    }
+
+    /**
+     * @return array{decks: list<Deck>, cardCounts: array<int, int>}
+     */
+    public function getRecentDashboardDecks(int $limit = 6): array
+    {
+        $decks = $this->deckRepository->findRecent($limit);
+
+        return [
+            'decks' => $decks,
+            'cardCounts' => $this->loadCardCounts($decks),
+        ];
+    }
+
+    /**
+     * @return array{deck: Deck, cards: list<Card>}|null
+     */
+    public function getDeckWithCards(int $id): ?array
+    {
+        $deck = $this->deckRepository->find($id);
+        if ($deck === null) {
+            return null;
+        }
+
+        return [
+            'deck' => $deck,
+            'cards' => $this->cardRepository->findByDeckId($id),
+        ];
+    }
+
+    /**
+     * Validates and persists a new deck along with its submitted cards in one transaction.
+     */
+    public function createDeck(DeckFormDTO $dto): Deck
+    {
+        $validated = $this->validateDeckForm($dto);
+        $metadata = $validated['metadata'];
+
+        /** @var Deck */
+        return $this->runInTransaction(function () use ($metadata, $validated): Deck {
+            $deck = new Deck(
+                null,
+                $metadata->title,
+                $metadata->description,
+                $metadata->language,
+                $metadata->cefrLevel,
+                $metadata->status,
+            );
+            $this->deckRepository->save($deck);
+
+            $deckId = (int) $deck->getId();
+            foreach ($validated['cards'] as $cardData) {
+                $content = $cardData['content'];
+                $card = new Card(
+                    null,
+                    $deckId,
+                    $content->front,
+                    $content->back,
+                    $content->example,
+                );
+                $this->cardRepository->save($card);
+            }
+
+            return $deck;
+        });
+    }
+
+    /**
+     * Validates and updates an existing deck and its cards atomically.
+     */
+    public function updateDeck(int $deckId, DeckFormDTO $dto): ?Deck
+    {
+        $deck = $this->deckRepository->find($deckId);
+        if ($deck === null) {
+            return null;
+        }
+
+        $validated = $this->validateDeckForm($dto);
+        $deck->applyMetadata($validated['metadata']);
+
+        /** @var Deck */
+        return $this->runInTransaction(function () use ($deck, $deckId, $validated): Deck {
+            $this->deckRepository->update($deck);
+
+            foreach ($validated['deleteIds'] as $deleteId) {
+                $this->cardRepository->deleteByIdAndDeckId($deleteId, $deckId);
+            }
+
+            foreach ($validated['cards'] as $cardData) {
+                $content = $cardData['content'];
+                $cardId = $cardData['id'];
+
+                if ($cardId !== null) {
+                    $card = new Card(
+                        $cardId,
+                        $deckId,
+                        $content->front,
+                        $content->back,
+                        $content->example,
+                    );
+                    $this->cardRepository->update($card);
+                    continue;
+                }
+
+                $card = new Card(
+                    null,
+                    $deckId,
+                    $content->front,
+                    $content->back,
+                    $content->example,
+                );
+                $this->cardRepository->save($card);
+            }
+
+            return $deck;
+        });
+    }
+
+    public function deleteDeck(int $deckId): bool
+    {
+        if ($this->deckRepository->find($deckId) === null) {
+            return false;
+        }
+
+        $this->deckRepository->delete($deckId);
+
+        return true;
+    }
+
+    /**
+     * @param list<Deck> $decks
+     * @return array<int, int>
+     */
+    private function loadCardCounts(array $decks): array
+    {
+        $deckIds = [];
+        foreach ($decks as $deck) {
+            $id = $deck->getId();
+            if ($id !== null) {
+                $deckIds[] = $id;
+            }
+        }
+
+        return $this->cardRepository->countByDeckIds($deckIds);
+    }
+
+    /**
+     * @return array{
+     *     metadata: DeckMetadata,
+     *     cards: list<array{id: ?int, content: CardContent}>,
+     *     deleteIds: list<int>
+     * }
+     */
+    private function validateDeckForm(DeckFormDTO $dto): array
+    {
+        $errors = [];
+        $metadata = null;
+
+        try {
+            $metadata = new DeckMetadata(
+                $dto->title,
+                $dto->description,
+                $dto->language,
+                $dto->cefrLevel,
+                $dto->status,
+            );
+        } catch (ValidationException $exception) {
+            $errors = array_merge($errors, $exception->getErrors());
+        }
+
+        $validatedCards = [];
+        $deleteIds = [];
+
+        foreach ($dto->cards as $index => $cardDto) {
+            if ($cardDto->delete) {
+                if ($cardDto->id !== null) {
+                    $deleteIds[] = $cardDto->id;
+                }
+                continue;
+            }
+
+            $isCompletelyBlank = trim($cardDto->front) === ''
+                && trim($cardDto->back) === ''
+                && trim($cardDto->example) === '';
+
+            if ($isCompletelyBlank && $cardDto->id === null) {
+                continue;
+            }
+
+            try {
+                $content = new CardContent(
+                    $cardDto->front,
+                    $cardDto->back,
+                    $cardDto->example,
+                );
+                $validatedCards[] = [
+                    'id' => $cardDto->id,
+                    'content' => $content,
+                ];
+            } catch (ValidationException $exception) {
+                $rowNumber = $index + 1;
+                foreach ($exception->getErrors() as $cardError) {
+                    $errors[] = sprintf('Karta #%d: %s', $rowNumber, $cardError);
+                }
+            }
+        }
+
+        if ($errors !== [] || $metadata === null) {
+            throw new ValidationException($errors);
+        }
+
+        return [
+            'metadata' => $metadata,
+            'cards' => $validatedCards,
+            'deleteIds' => $deleteIds,
+        ];
+    }
+
+    /**
+     * @template T
+     * @param callable(): T $operation
+     * @return T
+     */
+    private function runInTransaction(callable $operation): mixed
+    {
+        $this->database->beginTransaction();
+
+        try {
+            $result = $operation();
+            $this->database->commit();
+
+            return $result;
+        } catch (Throwable $exception) {
+            if ($this->database->inTransaction()) {
+                $this->database->rollBack();
+            }
+
+            throw $exception;
+        }
+    }
+}

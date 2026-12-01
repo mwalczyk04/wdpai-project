@@ -4,13 +4,17 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Dto\CardInputDTO;
+use App\Dto\DeckFormDTO;
+use App\Exception\ValidationException;
+use App\Model\Card;
 use App\Model\Deck;
-use App\Repository\DeckRepositoryInterface;
 use App\Service\CsrfService;
+use App\Service\DeckService;
 use PDOException;
 
 /**
- * Handles deck catalog listing, detail display, creation, editing, and deletion.
+ * Handles HTTP requests for deck catalog, details, creation, editing, and deletion.
  */
 final class DeckController extends AppController
 {
@@ -19,7 +23,7 @@ final class DeckController extends AppController
     private const string DELETE_CSRF_KEY = 'deck_delete';
 
     public function __construct(
-        private DeckRepositoryInterface $deckRepository,
+        private DeckService $deckService,
         private CsrfService $csrfService,
     ) {
     }
@@ -31,15 +35,18 @@ final class DeckController extends AppController
 
     public function show(int $id): void
     {
-        $deck = $this->deckRepository->find($id);
-        if ($deck === null) {
+        $deckData = $this->deckService->getDeckWithCards($id);
+        if ($deckData === null) {
             $this->renderNotFound();
             return;
         }
 
+        $deck = $deckData['deck'];
+
         $this->render('deck', [
             'pageTitle' => $deck->getTitle() . ' — Szczegóły talii',
             'deck' => $deck,
+            'cards' => $deckData['cards'],
             'styles' => ['/css/study.css'],
         ]);
     }
@@ -53,21 +60,33 @@ final class DeckController extends AppController
             return;
         }
 
-        $formData = $this->handleFormPost($formConfig);
-        if ($formData === null) {
+        $dto = $this->extractDeckFormDto($_POST);
+        $old = $this->dtoToOldFormData($dto);
+
+        if (!$this->hasValidCsrf($formConfig['csrfKey'])) {
+            http_response_code(403);
+            $this->renderDeckForm(
+                $formConfig,
+                ['Nieprawidłowy lub wygasły token bezpieczeństwa (CSRF). Odśwież formularz i spróbuj ponownie.'],
+                $old,
+            );
             return;
         }
 
-        $deck = new Deck(
-            null,
-            $formData['title'],
-            $formData['description'] === '' ? null : $formData['description'],
-            $formData['language'],
-            $formData['cefr_level'],
-            $formData['status'],
-        );
-
-        if (!$this->persistDeck($deck, $formConfig, $formData, isNew: true)) {
+        try {
+            $this->deckService->createDeck($dto);
+        } catch (ValidationException $exception) {
+            http_response_code(422);
+            $this->renderDeckForm($formConfig, $exception->getErrors(), $old);
+            return;
+        } catch (PDOException $exception) {
+            error_log('Deck create error: ' . $exception->getMessage());
+            http_response_code(500);
+            $this->renderDeckForm(
+                $formConfig,
+                ['Nie udało się zapisać talii w bazie danych. Spróbuj ponownie.'],
+                $old,
+            );
             return;
         }
 
@@ -76,31 +95,52 @@ final class DeckController extends AppController
 
     public function edit(int $id): void
     {
-        $deck = $this->deckRepository->find($id);
-        if ($deck === null) {
+        $deckData = $this->deckService->getDeckWithCards($id);
+        if ($deckData === null) {
             $this->renderNotFound();
             return;
         }
 
+        $deck = $deckData['deck'];
         $formConfig = $this->buildEditFormConfig($deck);
 
         if (!$this->isPost()) {
-            $this->renderDeckForm($formConfig, old: $this->extractDeckFields($deck));
+            $this->renderDeckForm($formConfig, old: $this->extractDeckOldData($deck, $deckData['cards']));
             return;
         }
 
-        $formData = $this->handleFormPost($formConfig);
-        if ($formData === null) {
+        $dto = $this->extractDeckFormDto($_POST);
+        $old = $this->dtoToOldFormData($dto);
+
+        if (!$this->hasValidCsrf($formConfig['csrfKey'])) {
+            http_response_code(403);
+            $this->renderDeckForm(
+                $formConfig,
+                ['Nieprawidłowy lub wygasły token bezpieczeństwa (CSRF). Odśwież formularz i spróbuj ponownie.'],
+                $old,
+            );
             return;
         }
 
-        $deck->setTitle($formData['title']);
-        $deck->setDescription($formData['description'] === '' ? null : $formData['description']);
-        $deck->setLanguage($formData['language']);
-        $deck->setCefrLevel($formData['cefr_level']);
-        $deck->setStatus($formData['status']);
+        try {
+            $updated = $this->deckService->updateDeck($id, $dto);
+        } catch (ValidationException $exception) {
+            http_response_code(422);
+            $this->renderDeckForm($formConfig, $exception->getErrors(), $old);
+            return;
+        } catch (PDOException $exception) {
+            error_log('Deck update error: ' . $exception->getMessage());
+            http_response_code(500);
+            $this->renderDeckForm(
+                $formConfig,
+                ['Nie udało się zapisać talii w bazie danych. Spróbuj ponownie.'],
+                $old,
+            );
+            return;
+        }
 
-        if (!$this->persistDeck($deck, $formConfig, $formData, isNew: false)) {
+        if ($updated === null) {
+            $this->renderNotFound();
             return;
         }
 
@@ -111,33 +151,44 @@ final class DeckController extends AppController
     {
         if (!$this->hasValidCsrf(self::DELETE_CSRF_KEY)) {
             http_response_code(403);
-            $deck = $this->deckRepository->find($id);
+            $deckData = $this->deckService->getDeckWithCards($id);
             $csrfMessage = 'Nieprawidłowy lub wygasły token bezpieczeństwa (CSRF). Odśwież formularz i spróbuj ponownie.';
 
-            if ($deck !== null) {
-                $this->renderDeckForm($this->buildEditFormConfig($deck), [$csrfMessage], $this->extractDeckFields($deck));
+            if ($deckData !== null) {
+                $deck = $deckData['deck'];
+                $this->renderDeckForm(
+                    $this->buildEditFormConfig($deck),
+                    [$csrfMessage],
+                    $this->extractDeckOldData($deck, $deckData['cards']),
+                );
             } else {
                 $this->renderDecksList([$csrfMessage]);
             }
             return;
         }
 
-        $deck = $this->deckRepository->find($id);
-        if ($deck === null) {
-            $this->renderNotFound();
-            return;
-        }
-
         try {
-            $this->deckRepository->delete($id);
+            $deleted = $this->deckService->deleteDeck($id);
         } catch (PDOException $exception) {
             error_log('Deck delete error: ' . $exception->getMessage());
             http_response_code(500);
-            $this->renderDeckForm(
-                $this->buildEditFormConfig($deck),
-                ['Nie udało się usunąć talii z bazy danych. Spróbuj ponownie.'],
-                $this->extractDeckFields($deck),
-            );
+            $deckData = $this->deckService->getDeckWithCards($id);
+
+            if ($deckData !== null) {
+                $deck = $deckData['deck'];
+                $this->renderDeckForm(
+                    $this->buildEditFormConfig($deck),
+                    ['Nie udało się usunąć talii z bazy danych. Spróbuj ponownie.'],
+                    $this->extractDeckOldData($deck, $deckData['cards']),
+                );
+            } else {
+                $this->renderDecksList(['Nie udało się usunąć talii z bazy danych. Spróbuj ponownie.']);
+            }
+            return;
+        }
+
+        if (!$deleted) {
+            $this->renderNotFound();
             return;
         }
 
@@ -179,16 +230,36 @@ final class DeckController extends AppController
     }
 
     /**
-     * @return array{title: string, description: string, language: string, cefr_level: string, status: string}
+     * @param list<Card> $cards
+     * @return array{
+     *     title: string,
+     *     description: string,
+     *     language: string,
+     *     cefr_level: string,
+     *     status: string,
+     *     cards: list<array{id: ?int, front: string, back: string, example: string, delete: bool}>
+     * }
      */
-    private function extractDeckFields(Deck $deck): array
+    private function extractDeckOldData(Deck $deck, array $cards): array
     {
+        $cardRows = array_map(
+            static fn (Card $card): array => [
+                'id' => $card->getId(),
+                'front' => $card->getFront(),
+                'back' => $card->getBack(),
+                'example' => $card->getExample() ?? '',
+                'delete' => false,
+            ],
+            $cards,
+        );
+
         return [
             'title' => $deck->getTitle(),
             'description' => $deck->getDescription() ?? '',
             'language' => $deck->getLanguage(),
             'cefr_level' => $deck->getCefrLevel(),
             'status' => $deck->getStatus(),
+            'cards' => $cardRows,
         ];
     }
 
@@ -197,9 +268,12 @@ final class DeckController extends AppController
      */
     private function renderDecksList(array $errors = []): void
     {
+        $catalogData = $this->deckService->getCatalogDecks();
+
         $this->render('decks', [
             'pageTitle' => 'Lista talii',
-            'decks' => $this->deckRepository->findAll(),
+            'decks' => $catalogData['decks'],
+            'cardCounts' => $catalogData['cardCounts'],
             'errors' => $errors,
         ]);
     }
@@ -214,107 +288,84 @@ final class DeckController extends AppController
     }
 
     /**
-     * @param array{pageTitle: string, formHeading: string, formAction: string, cancelUrl: string, submitLabel: string, csrfKey: string, deleteAction: ?string} $formConfig
-     * @return array{title: string, description: string, language: string, cefr_level: string, status: string}|null
+     * @param array<string, mixed> $input
      */
-    private function handleFormPost(array $formConfig): ?array
+    private function extractDeckFormDto(array $input): DeckFormDTO
     {
-        $formData = $this->extractFormData($_POST);
+        $rawCards = is_array($input['cards'] ?? null) ? $input['cards'] : [];
+        $cards = [];
 
-        if (!$this->hasValidCsrf($formConfig['csrfKey'])) {
-            http_response_code(403);
-            $this->renderDeckForm(
-                $formConfig,
-                ['Nieprawidłowy lub wygasły token bezpieczeństwa (CSRF). Odśwież formularz i spróbuj ponownie.'],
-                $formData,
-            );
-            return null;
-        }
-
-        $errors = $this->validateDeckData($formData);
-        if ($errors !== []) {
-            http_response_code(422);
-            $this->renderDeckForm($formConfig, $errors, $formData);
-            return null;
-        }
-
-        return $formData;
-    }
-
-    /**
-     * @param array{pageTitle: string, formHeading: string, formAction: string, cancelUrl: string, submitLabel: string, csrfKey: string, deleteAction: ?string} $formConfig
-     * @param array{title: string, description: string, language: string, cefr_level: string, status: string} $formData
-     */
-    private function persistDeck(Deck $deck, array $formConfig, array $formData, bool $isNew): bool
-    {
-        try {
-            if ($isNew) {
-                $this->deckRepository->save($deck);
-            } else {
-                $this->deckRepository->update($deck);
+        foreach ($rawCards as $row) {
+            if (!is_array($row)) {
+                continue;
             }
 
-            return true;
-        } catch (PDOException $exception) {
-            error_log('Deck persistence error: ' . $exception->getMessage());
-            http_response_code(500);
-            $this->renderDeckForm(
-                $formConfig,
-                ['Nie udało się zapisać talii w bazie danych. Spróbuj ponownie.'],
-                $formData,
+            $rawId = $row['id'] ?? null;
+            $cardId = is_scalar($rawId) && ctype_digit((string) $rawId) && (int) $rawId > 0
+                ? (int) $rawId
+                : null;
+
+            $cards[] = new CardInputDTO(
+                $cardId,
+                (string) ($row['front'] ?? ''),
+                (string) ($row['back'] ?? ''),
+                (string) ($row['example'] ?? ''),
+                !empty($row['delete']),
             );
-            return false;
         }
+
+        return new DeckFormDTO(
+            (string) ($input['title'] ?? ''),
+            (string) ($input['description'] ?? ''),
+            (string) ($input['language'] ?? 'en'),
+            (string) ($input['cefr_level'] ?? 'A1'),
+            (string) ($input['status'] ?? 'published'),
+            $cards,
+        );
     }
 
     /**
-     * @param array<string, mixed> $input
-     * @return array{title: string, description: string, language: string, cefr_level: string, status: string}
+     * @return array{
+     *     title: string,
+     *     description: string,
+     *     language: string,
+     *     cefr_level: string,
+     *     status: string,
+     *     cards: list<array{id: ?int, front: string, back: string, example: string, delete: bool}>
+     * }
      */
-    private function extractFormData(array $input): array
+    private function dtoToOldFormData(DeckFormDTO $dto): array
     {
         return [
-            'title' => trim((string) ($input['title'] ?? '')),
-            'description' => trim((string) ($input['description'] ?? '')),
-            'language' => trim((string) ($input['language'] ?? 'en')),
-            'cefr_level' => trim((string) ($input['cefr_level'] ?? 'A1')),
-            'status' => trim((string) ($input['status'] ?? 'published')),
+            'title' => $dto->title,
+            'description' => $dto->description,
+            'language' => $dto->language,
+            'cefr_level' => $dto->cefrLevel,
+            'status' => $dto->status,
+            'cards' => array_map(
+                static fn (CardInputDTO $card): array => [
+                    'id' => $card->id,
+                    'front' => $card->front,
+                    'back' => $card->back,
+                    'example' => $card->example,
+                    'delete' => $card->delete,
+                ],
+                $dto->cards,
+            ),
         ];
-    }
-
-    /**
-     * @param array{title: string, description: string, language: string, cefr_level: string, status: string} $data
-     * @return list<string>
-     */
-    private function validateDeckData(array $data): array
-    {
-        $errors = [];
-
-        if ($data['title'] === '') {
-            $errors[] = 'Tytuł talii jest wymagany.';
-        } elseif (mb_strlen($data['title']) > 150) {
-            $errors[] = 'Tytuł talii może mieć maksymalnie 150 znaków.';
-        }
-
-        if (!array_key_exists($data['language'], Deck::ALLOWED_LANGUAGES)) {
-            $errors[] = 'Wybrano nieprawidłowy język.';
-        }
-
-        if (!in_array($data['cefr_level'], Deck::ALLOWED_CEFR_LEVELS, true)) {
-            $errors[] = 'Wybrano nieprawidłowy poziom CEFR.';
-        }
-
-        if (!array_key_exists($data['status'], Deck::ALLOWED_STATUSES)) {
-            $errors[] = 'Wybrano nieprawidłowy status talii.';
-        }
-
-        return $errors;
     }
 
     /**
      * @param array{pageTitle: string, formHeading: string, formAction: string, cancelUrl: string, submitLabel: string, csrfKey: string, deleteAction: ?string} $formConfig
      * @param list<string> $errors
-     * @param array{title?: string, description?: string, language?: string, cefr_level?: string, status?: string} $old
+     * @param array{
+     *     title?: string,
+     *     description?: string,
+     *     language?: string,
+     *     cefr_level?: string,
+     *     status?: string,
+     *     cards?: list<array{id: ?int, front: string, back: string, example: string, delete: bool}>
+     * } $old
      */
     private function renderDeckForm(array $formConfig, array $errors = [], array $old = []): void
     {
@@ -324,6 +375,7 @@ final class DeckController extends AppController
             'language' => 'en',
             'cefr_level' => 'A1',
             'status' => 'published',
+            'cards' => [],
         ];
 
         $this->render('deck-form', [

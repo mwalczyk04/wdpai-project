@@ -7,25 +7,45 @@ use App\Controller\DefaultController;
 use App\Controller\ForumController;
 use App\Controller\SecurityController;
 use App\Database;
+use App\Repository\CardRepository;
 use App\Repository\DeckRepository;
 use App\Routing;
 use App\Service\CsrfService;
+use App\Service\DeckService;
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
 
 $database = new Database();
 $csrfService = new CsrfService();
-$createDeckRepository = static fn (): DeckRepository => new DeckRepository($database->connect());
+$pdo = null;
+
+$getConnection = static function () use ($database, &$pdo): PDO {
+    if ($pdo === null) {
+        $pdo = $database->connect();
+    }
+
+    return $pdo;
+};
+
+$createDeckService = static function () use ($getConnection): DeckService {
+    $connection = $getConnection();
+
+    return new DeckService(
+        $connection,
+        new DeckRepository($connection),
+        new CardRepository($connection),
+    );
+};
 
 $routing = new Routing();
 $routing->registerControllerFactory(
     DefaultController::class,
-    static fn (): DefaultController => new DefaultController($createDeckRepository()),
+    static fn (): DefaultController => new DefaultController($createDeckService()),
 );
 $routing->registerControllerFactory(
     DeckController::class,
     static fn (): DeckController => new DeckController(
-        $createDeckRepository(),
+        $createDeckService(),
         $csrfService,
     ),
 );
@@ -52,5 +72,5 @@ $routeFound = $routing->dispatch(
 );
 
 if (!$routeFound) {
-    (new DefaultController($createDeckRepository()))->notFound();
+    (new DefaultController($createDeckService()))->notFound();
 }
