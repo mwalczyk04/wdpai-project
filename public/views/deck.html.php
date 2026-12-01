@@ -1,16 +1,14 @@
 <?php
 
+use App\Model\Card;
 use App\Model\Deck;
 
 /** @var Deck $deck */
+/** @var list<Card> $cards */
+$cards = is_array($cards ?? null) ? $cards : [];
 $deckId = (int) $deck->getId();
-$languageLabels = Deck::ALLOWED_LANGUAGES;
-$statusLabels = Deck::ALLOWED_STATUSES;
-$language = $deck->getLanguage();
-$languageLabel = $languageLabels[$language] ?? strtoupper($language);
-$status = $deck->getStatus();
-$statusLabel = $statusLabels[$status] ?? $status;
-$description = $deck->getDescription();
+$totalCards = count($cards);
+$firstCard = $cards[0] ?? null;
 ?>
 <main class="container main-content">
     <div class="study-header">
@@ -18,7 +16,7 @@ $description = $deck->getDescription();
             <a href="/decks" class="back-link">← Wróć do talii</a>
             <span>·</span>
             <strong><?= htmlspecialchars($deck->getTitle(), ENT_QUOTES, 'UTF-8') ?></strong>
-            <span>(<?= htmlspecialchars($languageLabel, ENT_QUOTES, 'UTF-8') ?> · Level <?= htmlspecialchars($deck->getCefrLevel(), ENT_QUOTES, 'UTF-8') ?> · <?= htmlspecialchars($statusLabel, ENT_QUOTES, 'UTF-8') ?>)</span>
+            <span>(<?= $totalCards > 0 ? 'Karta 1 z ' . $totalCards : 'Brak fiszek' ?>)</span>
         </div>
 
         <nav class="mode-switch" aria-label="Tryb nauki">
@@ -28,26 +26,43 @@ $description = $deck->getDescription();
     </div>
 
     <div class="study-area">
-        <article class="flashcard" aria-label="Informacje o talii">
-            <span class="flashcard-category">
-                <?= htmlspecialchars(strtoupper($language), ENT_QUOTES, 'UTF-8') ?> · Level <?= htmlspecialchars($deck->getCefrLevel(), ENT_QUOTES, 'UTF-8') ?> · <?= htmlspecialchars($statusLabel, ENT_QUOTES, 'UTF-8') ?>
-            </span>
+        <?php if ($firstCard instanceof Card): ?>
+            <article class="flashcard" aria-label="Fiszka">
+                <span class="flashcard-category">
+                    <?= htmlspecialchars($deck->getLanguageCode(), ENT_QUOTES, 'UTF-8') ?> · Level <?= htmlspecialchars($deck->getCefrLevel(), ENT_QUOTES, 'UTF-8') ?>
+                </span>
 
-            <div class="flashcard-body">
-                <h1 class="flashcard-term"><?= htmlspecialchars($deck->getTitle(), ENT_QUOTES, 'UTF-8') ?></h1>
-                <p class="card-meta"><?= htmlspecialchars($description !== null && $description !== '' ? $description : 'Brak opisu dla tej talii.', ENT_QUOTES, 'UTF-8') ?></p>
-            </div>
+                <div class="flashcard-body">
+                    <h1 class="flashcard-term"><?= htmlspecialchars($firstCard->getFront(), ENT_QUOTES, 'UTF-8') ?></h1>
+                    <?php if ($firstCard->hasExample()): ?>
+                        <p class="flashcard-example"><?= htmlspecialchars((string) $firstCard->getExample(), ENT_QUOTES, 'UTF-8') ?></p>
+                    <?php endif; ?>
+                </div>
 
-            <button type="button" class="flip-prompt">Odwróć kartę (Spacja)</button>
-        </article>
+                <button type="button" class="flip-prompt">Odwróć kartę (Spacja)</button>
+            </article>
 
-        <section class="rating-section" aria-label="Ocena zapamiętania słówka">
-            <form action="/decks/<?= $deckId ?>" method="post" class="rating-grid">
-                <button type="submit" name="rating" value="again" class="btn-rate btn-rate-again">Powtórz (1)</button>
-                <button type="submit" name="rating" value="hard" class="btn-rate btn-rate-hard">Trudne (2)</button>
-                <button type="submit" name="rating" value="good" class="btn-rate btn-rate-good">Dobre (3)</button>
-                <button type="submit" name="rating" value="easy" class="btn-rate btn-rate-easy">Łatwe (4)</button>
-            </form>
-        </section>
+            <section class="rating-section" aria-label="Ocena zapamiętania słówka">
+                <form action="/decks/<?= $deckId ?>" method="post" class="rating-grid">
+                    <button type="submit" name="rating" value="again" class="btn-rate btn-rate-again">Powtórz (1)</button>
+                    <button type="submit" name="rating" value="hard" class="btn-rate btn-rate-hard">Trudne (2)</button>
+                    <button type="submit" name="rating" value="good" class="btn-rate btn-rate-good">Dobre (3)</button>
+                    <button type="submit" name="rating" value="easy" class="btn-rate btn-rate-easy">Łatwe (4)</button>
+                </form>
+            </section>
+        <?php else: ?>
+            <article class="flashcard" aria-label="Informacje o talii">
+                <span class="flashcard-category">
+                    <?= htmlspecialchars($deck->getLanguageCode(), ENT_QUOTES, 'UTF-8') ?> · Level <?= htmlspecialchars($deck->getCefrLevel(), ENT_QUOTES, 'UTF-8') ?> · <?= htmlspecialchars($deck->getStatusLabel(), ENT_QUOTES, 'UTF-8') ?>
+                </span>
+
+                <div class="flashcard-body">
+                    <h1 class="flashcard-term"><?= htmlspecialchars($deck->getTitle(), ENT_QUOTES, 'UTF-8') ?></h1>
+                    <p class="card-meta">Ta talia nie ma jeszcze żadnych fiszek.</p>
+                </div>
+
+                <a href="/decks/<?= $deckId ?>/edit" class="flip-prompt">Dodaj fiszki w edycji</a>
+            </article>
+        <?php endif; ?>
     </div>
 </main>

@@ -22,16 +22,9 @@
   margin-bottom: var(--space-3);
 }
 
-.form-danger-box {
-  border-color: color-mix(in srgb, #ef4444 35%, var(--color-border));
-}
-
-.danger-box-row {
+.deck-delete-actions {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
+  justify-content: flex-end;
 }
 
 .form-box-title {
@@ -121,18 +114,27 @@ textarea.field-input {
   padding: var(--space-2);
 }
 
-.btn-delete-card {
-  align-self: flex-end;
-  background: transparent;
-  border: none;
-  color: var(--color-muted);
-  cursor: pointer;
-  padding: 0.25rem 0.5rem;
-  font-size: 1rem;
+.card-row-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
 }
 
-.btn-delete-card:hover {
+.card-row-title {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--color-muted);
+}
+
+.card-delete-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
   color: #ef4444;
+  cursor: pointer;
 }
 
 @media (min-width: 48rem) {
@@ -148,19 +150,5 @@ textarea.field-input {
 
   .grid-three-cols {
     grid-template-columns: repeat(3, 1fr);
-  }
-
-  .card-row {
-    flex-direction: row;
-    align-items: flex-end;
-  }
-
-  .card-row .form-field {
-    flex: 1;
-  }
-
-  .btn-delete-card {
-    align-self: center;
-    margin-bottom: 0.25rem;
   }
 }

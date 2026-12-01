@@ -90,6 +90,14 @@
   margin-block: var(--space-3);
 }
 
+.flashcard-example {
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+  font-style: italic;
+  max-width: 34rem;
+  margin-inline: auto;
+}
+
 .flip-prompt {
   background-color: var(--color-background);
   color: var(--color-muted);

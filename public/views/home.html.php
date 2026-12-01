@@ -1,10 +1,10 @@
 <?php
 
+use App\Model\Card;
 use App\Model\Deck;
 
 $recentDecks = is_array($recentDecks ?? null) ? $recentDecks : [];
-$languageLabels = Deck::ALLOWED_LANGUAGES;
-$statusLabels = Deck::ALLOWED_STATUSES;
+$cardCounts = is_array($cardCounts ?? null) ? $cardCounts : [];
 
 $primaryDeck = null;
 foreach ($recentDecks as $candidate) {
@@ -49,25 +49,23 @@ $minigameUrl = $primaryDeck instanceof Deck ? '/decks/' . (int) $primaryDeck->ge
             <div class="deck-grid">
                 <?php foreach ($recentDecks as $deck): ?>
                     <?php
+                    /** @var Deck $deck */
                     $deckId = (int) $deck->getId();
-                    $language = $deck->getLanguage();
-                    $languageLabel = $languageLabels[$language] ?? strtoupper($language);
                     $status = $deck->getStatus();
-                    $statusLabel = $statusLabels[$status] ?? $status;
                     $statusClass = match ($status) {
                         'published' => 'badge-status-published',
                         'draft' => 'badge-status-draft',
                         'archived' => 'badge-status-archived',
                         default => '',
                     };
-                    $description = $deck->getDescription();
+                    $cardsCount = (int) ($cardCounts[$deckId] ?? 0);
                     ?>
                     <article class="card">
                         <header class="card-tags">
-                            <span class="badge"><?= htmlspecialchars(strtoupper($language), ENT_QUOTES, 'UTF-8') ?></span>
+                            <span class="badge"><?= htmlspecialchars($deck->getLanguageCode(), ENT_QUOTES, 'UTF-8') ?></span>
                             <span class="badge">Level <?= htmlspecialchars($deck->getCefrLevel(), ENT_QUOTES, 'UTF-8') ?></span>
                             <div class="card-tag-actions">
-                                <span class="badge <?= $statusClass ?>"><?= htmlspecialchars($statusLabel, ENT_QUOTES, 'UTF-8') ?></span>
+                                <span class="badge <?= $statusClass ?>"><?= htmlspecialchars($deck->getStatusLabel(), ENT_QUOTES, 'UTF-8') ?></span>
                                 <a
                                     href="/decks/<?= $deckId ?>/edit"
                                     class="card-edit-link"
@@ -80,8 +78,8 @@ $minigameUrl = $primaryDeck instanceof Deck ? '/decks/' . (int) $primaryDeck->ge
                         </header>
                         <h3 class="card-title"><?= htmlspecialchars($deck->getTitle(), ENT_QUOTES, 'UTF-8') ?></h3>
                         <p class="card-meta">
-                            <?= htmlspecialchars($languageLabel, ENT_QUOTES, 'UTF-8') ?> ·
-                            <?= htmlspecialchars($description !== null && $description !== '' ? $description : 'Brak opisu', ENT_QUOTES, 'UTF-8') ?>
+                            <?= htmlspecialchars(Card::formatCount($cardsCount), ENT_QUOTES, 'UTF-8') ?> ·
+                            <?= htmlspecialchars($deck->getShortDescription(), ENT_QUOTES, 'UTF-8') ?>
                         </p>
                         <a href="/decks/<?= $deckId ?>" class="btn btn-outline card-study-btn">Ucz się</a>
                     </article>

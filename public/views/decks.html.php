@@ -1,11 +1,11 @@
 <?php
 
+use App\Model\Card;
 use App\Model\Deck;
 
 $decks = is_array($decks ?? null) ? $decks : [];
+$cardCounts = is_array($cardCounts ?? null) ? $cardCounts : [];
 $errors = is_array($errors ?? null) ? $errors : [];
-$statusLabels = Deck::ALLOWED_STATUSES;
-$languageLabels = Deck::ALLOWED_LANGUAGES;
 ?>
 <main class="container main-content">
     <header class="page-header page-header-row">
@@ -74,30 +74,29 @@ $languageLabels = Deck::ALLOWED_LANGUAGES;
         <section class="deck-grid" aria-label="Lista talii">
             <?php foreach ($decks as $deck): ?>
                 <?php
+                /** @var Deck $deck */
+                $deckId = (int) $deck->getId();
                 $status = $deck->getStatus();
-                $statusLabel = $statusLabels[$status] ?? $status;
                 $statusClass = match ($status) {
                     'published' => 'badge-status-published',
                     'draft' => 'badge-status-draft',
                     'archived' => 'badge-status-archived',
                     default => '',
                 };
-                $language = $deck->getLanguage();
-                $languageLabel = $languageLabels[$language] ?? strtoupper($language);
-                $description = $deck->getDescription();
+                $cardsCount = (int) ($cardCounts[$deckId] ?? 0);
                 ?>
                 <article class="card">
                     <header class="card-tags">
-                        <span class="badge"><?= htmlspecialchars(strtoupper($language), ENT_QUOTES, 'UTF-8') ?></span>
+                        <span class="badge"><?= htmlspecialchars($deck->getLanguageCode(), ENT_QUOTES, 'UTF-8') ?></span>
                         <span class="badge">Level <?= htmlspecialchars($deck->getCefrLevel(), ENT_QUOTES, 'UTF-8') ?></span>
-                        <span class="badge badge-status <?= $statusClass ?>"><?= htmlspecialchars($statusLabel, ENT_QUOTES, 'UTF-8') ?></span>
+                        <span class="badge badge-status <?= $statusClass ?>"><?= htmlspecialchars($deck->getStatusLabel(), ENT_QUOTES, 'UTF-8') ?></span>
                     </header>
                     <h2 class="card-title"><?= htmlspecialchars($deck->getTitle(), ENT_QUOTES, 'UTF-8') ?></h2>
                     <p class="card-meta">
-                        <?= htmlspecialchars($languageLabel, ENT_QUOTES, 'UTF-8') ?> ·
-                        <?= htmlspecialchars($description !== null && $description !== '' ? $description : 'Brak opisu', ENT_QUOTES, 'UTF-8') ?>
+                        <?= htmlspecialchars(Card::formatCount($cardsCount), ENT_QUOTES, 'UTF-8') ?> ·
+                        <?= htmlspecialchars($deck->getShortDescription(), ENT_QUOTES, 'UTF-8') ?>
                     </p>
-                    <a href="/decks/<?= (int) $deck->getId() ?>" class="btn btn-outline card-study-btn">Ucz się</a>
+                    <a href="/decks/<?= $deckId ?>" class="btn btn-outline card-study-btn">Ucz się</a>
                 </article>
             <?php endforeach; ?>
         </section>

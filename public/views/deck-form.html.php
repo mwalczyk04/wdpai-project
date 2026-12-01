@@ -8,6 +8,20 @@ $formHeading = (string) ($formHeading ?? 'Utwórz nową talię');
 $formAction = (string) ($formAction ?? '/decks/create');
 $cancelUrl = (string) ($cancelUrl ?? '/decks');
 $submitLabel = (string) ($submitLabel ?? 'Zapisz talię');
+$isEdit = !empty($deleteAction);
+
+$cardRows = is_array($old['cards'] ?? null) ? $old['cards'] : [];
+$savedCardsCount = count(array_filter(
+    $cardRows,
+    static fn (mixed $row): bool => is_array($row) && (($row['id'] ?? null) !== null || trim((string) ($row['front'] ?? '')) !== ''),
+));
+
+if ($errors === []) {
+    $blankCount = $isEdit ? 2 : ($cardRows === [] ? 3 : 0);
+    for ($i = 0; $i < $blankCount; $i++) {
+        $cardRows[] = ['id' => null, 'front' => '', 'back' => '', 'example' => '', 'delete' => false];
+    }
+}
 ?>
 <main class="container main-content">
     <form method="post" action="<?= htmlspecialchars($formAction, ENT_QUOTES, 'UTF-8') ?>">
@@ -107,53 +121,85 @@ $submitLabel = (string) ($submitLabel ?? 'Zapisz talię');
 
         <section class="form-box" aria-labelledby="cards-section-heading">
             <div class="cards-section-header">
-                <h2 id="cards-section-heading" class="form-box-title">Karty (2)</h2>
+                <h2 id="cards-section-heading" class="form-box-title">Karty (<?= $savedCardsCount ?>)</h2>
                 <button type="button" class="btn btn-outline" style="width: auto; padding: 0.35rem 0.75rem; font-size: 0.8125rem;">+ Dodaj kartę</button>
             </div>
 
-            <div class="card-row">
-                <div class="form-field">
-                    <label for="card-front-1" class="field-label">Przód (słowo)</label>
-                    <input type="text" id="card-front-1" class="field-input">
-                </div>
-                <div class="form-field">
-                    <label for="card-back-1" class="field-label">Tył (tłumaczenie)</label>
-                    <input type="text" id="card-back-1" class="field-input">
-                </div>
-                <button type="button" class="btn-delete-card" aria-label="Usuń wiersz">✕</button>
-            </div>
+            <?php foreach ($cardRows as $index => $row): ?>
+                <?php
+                $rowId = $row['id'] ?? null;
+                $rowNumber = (int) $index + 1;
+                ?>
+                <div class="card-row">
+                    <?php if ($rowId !== null): ?>
+                        <input type="hidden" name="cards[<?= (int) $index ?>][id]" value="<?= (int) $rowId ?>">
+                    <?php endif; ?>
 
-            <div class="card-row">
-                <div class="form-field">
-                    <label for="card-front-2" class="field-label">Przód (słowo)</label>
-                    <input type="text" id="card-front-2" class="field-input">
+                    <div class="card-row-header">
+                        <span class="card-row-title">Fiszka #<?= $rowNumber ?></span>
+                        <?php if ($rowId !== null): ?>
+                            <label class="card-delete-toggle">
+                                <input type="checkbox" name="cards[<?= (int) $index ?>][delete]" value="1"<?= !empty($row['delete']) ? ' checked' : '' ?>>
+                                Usuń fiszkę
+                            </label>
+                        <?php endif; ?>
+                    </div>
+
+                    <div class="grid-two-cols">
+                        <div class="form-field">
+                            <label for="card-front-<?= (int) $index ?>" class="field-label">Przód (pojęcie)</label>
+                            <input
+                                type="text"
+                                id="card-front-<?= (int) $index ?>"
+                                name="cards[<?= (int) $index ?>][front]"
+                                class="field-input"
+                                maxlength="200"
+                                placeholder="np. negotiation"
+                                value="<?= htmlspecialchars((string) ($row['front'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"
+                            >
+                        </div>
+                        <div class="form-field">
+                            <label for="card-back-<?= (int) $index ?>" class="field-label">Tył (tłumaczenie)</label>
+                            <input
+                                type="text"
+                                id="card-back-<?= (int) $index ?>"
+                                name="cards[<?= (int) $index ?>][back]"
+                                class="field-input"
+                                maxlength="200"
+                                placeholder="np. negocjacje"
+                                value="<?= htmlspecialchars((string) ($row['back'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"
+                            >
+                        </div>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="card-example-<?= (int) $index ?>" class="field-label">Przykład zdania (opcjonalny)</label>
+                        <input
+                            type="text"
+                            id="card-example-<?= (int) $index ?>"
+                            name="cards[<?= (int) $index ?>][example]"
+                            class="field-input"
+                            maxlength="1000"
+                            placeholder="np. The negotiation took two hours."
+                            value="<?= htmlspecialchars((string) ($row['example'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"
+                        >
+                    </div>
                 </div>
-                <div class="form-field">
-                    <label for="card-back-2" class="field-label">Tył (tłumaczenie)</label>
-                    <input type="text" id="card-back-2" class="field-input">
-                </div>
-                <button type="button" class="btn-delete-card" aria-label="Usuń wiersz">✕</button>
-            </div>
+            <?php endforeach; ?>
         </section>
     </form>
 
     <?php if (!empty($deleteAction) && !empty($deleteCsrfToken)): ?>
-        <section class="form-box form-danger-box" aria-labelledby="danger-zone-heading">
-            <div class="danger-box-row">
-                <div>
-                    <h2 id="danger-zone-heading" class="form-box-title">Strefa niebezpieczna</h2>
-                    <p class="card-meta">Usunięcie talii trwale usunie ją z bazy danych PostgreSQL.</p>
-                </div>
-                <form
-                    method="post"
-                    action="<?= htmlspecialchars((string) $deleteAction, ENT_QUOTES, 'UTF-8') ?>"
-                    class="inline-action-form"
-                    onsubmit="return confirm('Czy na pewno chcesz trwale usunąć tę talię?');"
-                >
-                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string) $deleteCsrfToken, ENT_QUOTES, 'UTF-8') ?>">
-                    <button type="submit" class="btn btn-outline btn-sm btn-danger-outline">Usuń talię</button>
-                </form>
-            </div>
-        </section>
+        <div class="deck-delete-actions">
+            <form
+                method="post"
+                action="<?= htmlspecialchars((string) $deleteAction, ENT_QUOTES, 'UTF-8') ?>"
+                class="inline-action-form"
+                onsubmit="return confirm('Czy na pewno chcesz trwale usunąć tę talię?');"
+            >
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string) $deleteCsrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                <button type="submit" class="btn btn-outline btn-sm btn-danger-outline">Usuń talię</button>
+            </form>
+        </div>
     <?php endif; ?>
 </main>
