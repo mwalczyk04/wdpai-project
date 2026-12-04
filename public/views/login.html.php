@@ -1,3 +1,9 @@
+<?php
+$old = is_array($old ?? null) ? $old : [];
+$errors = is_array($errors ?? null) ? $errors : [];
+$success = is_string($success ?? null) ? $success : null;
+$notice = is_string($notice ?? null) ? $notice : null;
+?>
 <main class="auth-page">
     <div class="auth-shell">
         <header class="auth-topbar">
@@ -11,10 +17,43 @@
                 <p class="auth-subtitle">Wprowadź swoje dane, aby kontynuować naukę</p>
             </div>
 
+            <?php if ($success !== null): ?>
+                <div class="auth-banner auth-banner-success" role="status">
+                    <?= htmlspecialchars($success, ENT_QUOTES, 'UTF-8') ?>
+                </div>
+            <?php endif; ?>
+
+            <?php if ($notice !== null): ?>
+                <div class="auth-banner auth-banner-notice" role="status">
+                    <?= htmlspecialchars($notice, ENT_QUOTES, 'UTF-8') ?>
+                </div>
+            <?php endif; ?>
+
+            <?php if ($errors !== []): ?>
+                <div class="form-errors" role="alert">
+                    <ul>
+                        <?php foreach ($errors as $error): ?>
+                            <li><?= htmlspecialchars((string) $error, ENT_QUOTES, 'UTF-8') ?></li>
+                        <?php endforeach; ?>
+                    </ul>
+                </div>
+            <?php endif; ?>
+
             <form id="login" method="post" action="/login" class="auth-form">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string) ($csrfToken ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+
                 <div class="form-group">
                     <label for="login-email" class="form-label"><i class="fa-solid fa-at" aria-hidden="true"></i> Email:</label>
-                    <input type="email" id="login-email" name="email" class="form-input" placeholder="twoj@email.pl" required autocomplete="email">
+                    <input
+                        type="email"
+                        id="login-email"
+                        name="email"
+                        class="form-input"
+                        placeholder="twoj@email.pl"
+                        required
+                        autocomplete="email"
+                        value="<?= htmlspecialchars((string) ($old['email'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"
+                    >
                 </div>
 
                 <div class="form-group">

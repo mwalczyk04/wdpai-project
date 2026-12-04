@@ -4,63 +4,149 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Exception\ValidationException;
+use App\Service\AuthService;
+use App\Service\CsrfService;
+use PDOException;
 
+/**
+ * Handles login, registration, and logout workflows.
+ */
 final class SecurityController extends AppController
 {
+    private const string LOGIN_CSRF_KEY = 'auth_login';
+    private const string REGISTER_CSRF_KEY = 'auth_register';
+    private const string LOGOUT_CSRF_KEY = 'auth_logout';
+
+    public function __construct(
+        AuthService $authService,
+        CsrfService $csrfService,
+    ) {
+        parent::__construct($authService, $csrfService);
+    }
+
     public function login(): void
     {
-        if ($this->isPost()) {
-            $email = $_POST['email'] ?? '';
-            $password = $_POST['password'] ?? '';
+        if ($this->getCurrentUser() !== null) {
+            $this->redirect('/');
+        }
 
-            var_dump($email, $password);
-
-            $this->render('home', [
-                'pageTitle' => 'VocabHub — Pulpit',
-                'userName' => 'Michał',
-                'dueCardsCount' => 15,
+        if (!$this->isPost()) {
+            $this->renderAuth('login', 'VocabHub — Logowanie', [
+                'csrfToken' => $this->csrfService?->getToken(self::LOGIN_CSRF_KEY) ?? '',
+                'success' => $this->authService?->consumeFlash('auth_success'),
+                'notice' => $this->authService?->consumeFlash('auth_notice'),
+                'old' => ['email' => ''],
+                'errors' => [],
             ]);
             return;
         }
 
-        $this->renderAuth('login', 'VocabHub — Logowanie');
-    }
+        $email = mb_strtolower(trim((string) ($_POST['email'] ?? '')));
+        $password = (string) ($_POST['password'] ?? '');
+        $submittedToken = is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : null;
 
-
-    public function register(): void
-    {
-        if ($this->isPost()) {
-            $name = $_POST['name'] ?? '';
-            $email = $_POST['email'] ?? '';
-            $password = $_POST['password'] ?? '';
-            $confirmPassword = $_POST['confirm_password'] ?? '';
-
-            var_dump($name, $email, $password, $confirmPassword);
-
-            $this->renderAuth('login', 'VocabHub — Logowanie');
+        if (!($this->csrfService?->validateToken($submittedToken, self::LOGIN_CSRF_KEY) ?? false)) {
+            http_response_code(403);
+            $this->renderAuth('login', 'VocabHub — Logowanie', [
+                'csrfToken' => $this->csrfService?->getToken(self::LOGIN_CSRF_KEY) ?? '',
+                'old' => ['email' => $email],
+                'errors' => ['Formularz wygasł. Odśwież stronę i spróbuj ponownie.'],
+            ]);
             return;
         }
 
-        $this->renderAuth('register', 'VocabHub — Rejestracja');
-    }
-
-    
-    public function logout(): void
-    {
-        if ($this->isPost()) {
-            var_dump('logout');
+        $user = $this->authService?->login($email, $password);
+        if ($user === null) {
+            http_response_code(422);
+            $this->renderAuth('login', 'VocabHub — Logowanie', [
+                'csrfToken' => $this->csrfService?->getToken(self::LOGIN_CSRF_KEY) ?? '',
+                'old' => ['email' => $email],
+                'errors' => ['Nieprawidłowy adres e-mail lub hasło.'],
+            ]);
+            return;
         }
 
-        $this->renderAuth('login', 'VocabHub — Logowanie');
+        $this->redirect('/');
     }
 
-    
-    private function renderAuth(string $template, string $pageTitle): void
+    public function register(): void
     {
-        $this->render($template, [
+        if ($this->getCurrentUser() !== null) {
+            $this->redirect('/');
+        }
+
+        if (!$this->isPost()) {
+            $this->renderAuth('register', 'VocabHub — Rejestracja', [
+                'csrfToken' => $this->csrfService?->getToken(self::REGISTER_CSRF_KEY) ?? '',
+                'old' => ['name' => '', 'email' => ''],
+                'errors' => [],
+            ]);
+            return;
+        }
+
+        $name = trim((string) ($_POST['name'] ?? ''));
+        $email = mb_strtolower(trim((string) ($_POST['email'] ?? '')));
+        $password = (string) ($_POST['password'] ?? '');
+        $confirmPassword = (string) ($_POST['confirm_password'] ?? '');
+        $submittedToken = is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : null;
+        $old = ['name' => $name, 'email' => $email];
+
+        if (!($this->csrfService?->validateToken($submittedToken, self::REGISTER_CSRF_KEY) ?? false)) {
+            http_response_code(403);
+            $this->renderAuth('register', 'VocabHub — Rejestracja', [
+                'csrfToken' => $this->csrfService?->getToken(self::REGISTER_CSRF_KEY) ?? '',
+                'old' => $old,
+                'errors' => ['Formularz wygasł. Odśwież stronę i spróbuj ponownie.'],
+            ]);
+            return;
+        }
+
+        try {
+            $this->authService?->register($name, $email, $password, $confirmPassword);
+        } catch (ValidationException $exception) {
+            http_response_code(422);
+            $this->renderAuth('register', 'VocabHub — Rejestracja', [
+                'csrfToken' => $this->csrfService?->getToken(self::REGISTER_CSRF_KEY) ?? '',
+                'old' => $old,
+                'errors' => $exception->getErrors(),
+            ]);
+            return;
+        } catch (PDOException $exception) {
+            error_log('User register error: ' . $exception->getMessage());
+            http_response_code(500);
+            $this->renderAuth('register', 'VocabHub — Rejestracja', [
+                'csrfToken' => $this->csrfService?->getToken(self::REGISTER_CSRF_KEY) ?? '',
+                'old' => $old,
+                'errors' => ['Nie udało się utworzyć konta. Spróbuj ponownie.'],
+            ]);
+            return;
+        }
+
+        $this->authService?->setFlash('auth_success', 'Konto zostało utworzone. Możesz się zalogować.');
+        $this->redirect('/login');
+    }
+
+    public function logout(): void
+    {
+        $submittedToken = is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : null;
+
+        if (!($this->csrfService?->validateToken($submittedToken, self::LOGOUT_CSRF_KEY) ?? false)) {
+            $this->renderForbidden('Nieprawidłowy lub wygasły token bezpieczeństwa (CSRF).');
+            return;
+        }
+
+        $this->authService?->logout();
+        $this->redirect('/login');
+    }
+
+    /** @param array<string, mixed> $variables */
+    private function renderAuth(string $template, string $pageTitle, array $variables = []): void
+    {
+        $this->render($template, array_merge($variables, [
             'pageTitle' => $pageTitle,
             'styles' => ['/css/auth.css'],
             'hideHeader' => true,
-        ]);
+        ]));
     }
 }

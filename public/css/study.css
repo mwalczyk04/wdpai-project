@@ -23,6 +23,22 @@
   color: var(--color-brand);
 }
 
+.session-edit-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.65rem;
+  height: 1.65rem;
+  border-radius: var(--radius-sm);
+  color: var(--color-muted);
+  text-decoration: none;
+}
+
+.session-edit-link:hover {
+  color: var(--color-brand);
+  background-color: var(--color-brand-subtle);
+}
+
 /* Przełącznik trybu: Fiszki / Dopasowywanie */
 .mode-switch {
   display: inline-flex;

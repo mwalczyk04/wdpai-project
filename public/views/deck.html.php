@@ -6,6 +6,7 @@ use App\Model\Deck;
 /** @var Deck $deck */
 /** @var list<Card> $cards */
 $cards = is_array($cards ?? null) ? $cards : [];
+$canManage = !empty($canManage);
 $deckId = (int) $deck->getId();
 $totalCards = count($cards);
 $firstCard = $cards[0] ?? null;
@@ -17,6 +18,16 @@ $firstCard = $cards[0] ?? null;
             <span>·</span>
             <strong><?= htmlspecialchars($deck->getTitle(), ENT_QUOTES, 'UTF-8') ?></strong>
             <span>(<?= $totalCards > 0 ? 'Karta 1 z ' . $totalCards : 'Brak fiszek' ?>)</span>
+            <?php if ($canManage): ?>
+                <a
+                    href="/decks/<?= $deckId ?>/edit"
+                    class="session-edit-link"
+                    aria-label="Edytuj talię <?= htmlspecialchars($deck->getTitle(), ENT_QUOTES, 'UTF-8') ?>"
+                    title="Edytuj talię"
+                >
+                    <i class="fa-regular fa-pen-to-square" aria-hidden="true"></i>
+                </a>
+            <?php endif; ?>
         </div>
 
         <nav class="mode-switch" aria-label="Tryb nauki">
@@ -61,7 +72,11 @@ $firstCard = $cards[0] ?? null;
                     <p class="card-meta">Ta talia nie ma jeszcze żadnych fiszek.</p>
                 </div>
 
-                <a href="/decks/<?= $deckId ?>/edit" class="flip-prompt">Dodaj fiszki w edycji</a>
+                <?php if ($canManage): ?>
+                    <a href="/decks/<?= $deckId ?>/edit" class="flip-prompt">Dodaj fiszki w edycji</a>
+                <?php else: ?>
+                    <a href="/decks" class="flip-prompt">Wróć do katalogu talii</a>
+                <?php endif; ?>
             </article>
         <?php endif; ?>
     </div>

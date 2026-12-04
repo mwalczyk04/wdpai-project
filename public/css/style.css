@@ -226,6 +226,22 @@ body {
   overflow: hidden;
 }
 
+.user-profile-name-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.role-badge-admin {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  padding: 0.1rem 0.4rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-brand-subtle);
+  color: var(--color-brand);
+  flex-shrink: 0;
+}
+
 .user-profile-info strong {
   font-size: 0.9375rem;
   color: var(--color-text);
@@ -291,6 +307,13 @@ body {
 
 .hero-title {
   font-size: clamp(1.25rem, 4vw, 1.75rem);
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
 }
 
 .btn {

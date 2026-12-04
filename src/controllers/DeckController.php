@@ -9,6 +9,7 @@ use App\Dto\DeckFormDTO;
 use App\Exception\ValidationException;
 use App\Model\Card;
 use App\Model\Deck;
+use App\Service\AuthService;
 use App\Service\CsrfService;
 use App\Service\DeckService;
 use PDOException;
@@ -24,8 +25,10 @@ final class DeckController extends AppController
 
     public function __construct(
         private DeckService $deckService,
-        private CsrfService $csrfService,
+        AuthService $authService,
+        CsrfService $csrfService,
     ) {
+        parent::__construct($authService, $csrfService);
     }
 
     public function index(): void
@@ -35,6 +38,11 @@ final class DeckController extends AppController
 
     public function show(int $id): void
     {
+        $user = $this->requireAuthenticatedUser('Zaloguj się, aby rozpocząć naukę tej talii.');
+        if ($user === null) {
+            return;
+        }
+
         $deckData = $this->deckService->getDeckWithCards($id);
         if ($deckData === null) {
             $this->renderNotFound();
@@ -42,17 +50,27 @@ final class DeckController extends AppController
         }
 
         $deck = $deckData['deck'];
+        if (!$deck->canBeViewedBy($user)) {
+            $this->renderForbidden('Ta talia nie jest publiczna i nie masz do niej dostępu.');
+            return;
+        }
 
         $this->render('deck', [
             'pageTitle' => $deck->getTitle() . ' — Szczegóły talii',
             'deck' => $deck,
             'cards' => $deckData['cards'],
+            'canManage' => $deck->canBeManagedBy($user),
             'styles' => ['/css/study.css'],
         ]);
     }
 
     public function create(): void
     {
+        $user = $this->requireAuthenticatedUser('Zaloguj się, aby utworzyć nową talię.');
+        if ($user === null) {
+            return;
+        }
+
         $formConfig = $this->buildCreateFormConfig();
 
         if (!$this->isPost()) {
@@ -74,7 +92,7 @@ final class DeckController extends AppController
         }
 
         try {
-            $this->deckService->createDeck($dto);
+            $this->deckService->createDeck($dto, $user);
         } catch (ValidationException $exception) {
             http_response_code(422);
             $this->renderDeckForm($formConfig, $exception->getErrors(), $old);
@@ -95,6 +113,11 @@ final class DeckController extends AppController
 
     public function edit(int $id): void
     {
+        $user = $this->requireAuthenticatedUser('Zaloguj się, aby edytować talię.');
+        if ($user === null) {
+            return;
+        }
+
         $deckData = $this->deckService->getDeckWithCards($id);
         if ($deckData === null) {
             $this->renderNotFound();
@@ -102,6 +125,11 @@ final class DeckController extends AppController
         }
 
         $deck = $deckData['deck'];
+        if (!$deck->canBeManagedBy($user)) {
+            $this->renderForbidden('Nie masz uprawnień do edycji tej talii.');
+            return;
+        }
+
         $formConfig = $this->buildEditFormConfig($deck);
 
         if (!$this->isPost()) {
@@ -149,12 +177,17 @@ final class DeckController extends AppController
 
     public function delete(int $id): void
     {
+        $user = $this->requireAuthenticatedUser();
+        if ($user === null) {
+            return;
+        }
+
         if (!$this->hasValidCsrf(self::DELETE_CSRF_KEY)) {
             http_response_code(403);
             $deckData = $this->deckService->getDeckWithCards($id);
             $csrfMessage = 'Nieprawidłowy lub wygasły token bezpieczeństwa (CSRF). Odśwież formularz i spróbuj ponownie.';
 
-            if ($deckData !== null) {
+            if ($deckData !== null && $deckData['deck']->canBeManagedBy($user)) {
                 $deck = $deckData['deck'];
                 $this->renderDeckForm(
                     $this->buildEditFormConfig($deck),
@@ -162,33 +195,33 @@ final class DeckController extends AppController
                     $this->extractDeckOldData($deck, $deckData['cards']),
                 );
             } else {
-                $this->renderDecksList([$csrfMessage]);
+                $this->renderForbidden($csrfMessage);
             }
+            return;
+        }
+
+        $deckData = $this->deckService->getDeckWithCards($id);
+        if ($deckData === null) {
+            $this->renderNotFound();
+            return;
+        }
+
+        if (!$deckData['deck']->canBeManagedBy($user)) {
+            $this->renderForbidden('Nie masz uprawnień do usunięcia tej talii.');
             return;
         }
 
         try {
-            $deleted = $this->deckService->deleteDeck($id);
+            $this->deckService->deleteDeck($id);
         } catch (PDOException $exception) {
             error_log('Deck delete error: ' . $exception->getMessage());
             http_response_code(500);
-            $deckData = $this->deckService->getDeckWithCards($id);
-
-            if ($deckData !== null) {
-                $deck = $deckData['deck'];
-                $this->renderDeckForm(
-                    $this->buildEditFormConfig($deck),
-                    ['Nie udało się usunąć talii z bazy danych. Spróbuj ponownie.'],
-                    $this->extractDeckOldData($deck, $deckData['cards']),
-                );
-            } else {
-                $this->renderDecksList(['Nie udało się usunąć talii z bazy danych. Spróbuj ponownie.']);
-            }
-            return;
-        }
-
-        if (!$deleted) {
-            $this->renderNotFound();
+            $deck = $deckData['deck'];
+            $this->renderDeckForm(
+                $this->buildEditFormConfig($deck),
+                ['Nie udało się usunąć talii z bazy danych. Spróbuj ponownie.'],
+                $this->extractDeckOldData($deck, $deckData['cards']),
+            );
             return;
         }
 
@@ -268,7 +301,7 @@ final class DeckController extends AppController
      */
     private function renderDecksList(array $errors = []): void
     {
-        $catalogData = $this->deckService->getCatalogDecks();
+        $catalogData = $this->deckService->getCatalogDecks($this->getCurrentUser());
 
         $this->render('decks', [
             'pageTitle' => 'Lista talii',
@@ -284,7 +317,7 @@ final class DeckController extends AppController
             ? $_POST['csrf_token']
             : null;
 
-        return $this->csrfService->validateToken($submittedToken, $csrfKey);
+        return $this->csrfService?->validateToken($submittedToken, $csrfKey) ?? false;
     }
 
     /**
@@ -386,10 +419,10 @@ final class DeckController extends AppController
             'submitLabel' => $formConfig['submitLabel'],
             'deleteAction' => $formConfig['deleteAction'],
             'deleteCsrfToken' => $formConfig['deleteAction'] !== null
-                ? $this->csrfService->getToken(self::DELETE_CSRF_KEY)
+                ? ($this->csrfService?->getToken(self::DELETE_CSRF_KEY) ?? '')
                 : null,
             'styles' => ['/css/deck-create.css'],
-            'csrfToken' => $this->csrfService->getToken($formConfig['csrfKey']),
+            'csrfToken' => $this->csrfService?->getToken($formConfig['csrfKey']) ?? '',
             'errors' => $errors,
             'old' => array_merge($defaults, $old),
             'languages' => Deck::ALLOWED_LANGUAGES,

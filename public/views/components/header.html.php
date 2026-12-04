@@ -1,6 +1,11 @@
 <?php
+
+use App\Model\User;
+
 $currentUri = (string) (parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?? '/');
-$isLoggedIn = !empty($currentUser ?? null);
+$user = ($currentUser ?? null) instanceof User ? $currentUser : null;
+$isLoggedIn = $user !== null;
+$logoutCsrfToken = (string) ($logoutCsrfToken ?? '');
 ?>
 <header class="site-header">
     <div class="container header-content">
@@ -19,19 +24,25 @@ $isLoggedIn = !empty($currentUser ?? null);
             <?php if ($isLoggedIn): ?>
                 <div class="user-menu-wrapper">
                     <button type="button" id="avatar-toggle" class="avatar-badge avatar-btn" aria-expanded="false" aria-haspopup="true" aria-label="Menu konta" title="Konto użytkownika">
-                        <?= htmlspecialchars((string) ($userInitials ?? 'MW'), ENT_QUOTES, 'UTF-8') ?>
+                        <?= htmlspecialchars($user->getInitials(), ENT_QUOTES, 'UTF-8') ?>
                     </button>
 
                     <div id="user-dropdown" class="user-dropdown" hidden>
                         <div class="user-profile-header">
-                            <span class="user-profile-avatar"><?= htmlspecialchars((string) ($userInitials ?? 'MW'), ENT_QUOTES, 'UTF-8') ?></span>
+                            <span class="user-profile-avatar"><?= htmlspecialchars($user->getInitials(), ENT_QUOTES, 'UTF-8') ?></span>
                             <div class="user-profile-info">
-                                <strong><?= htmlspecialchars((string) ($currentUser['name'] ?? 'Michał Walczyk'), ENT_QUOTES, 'UTF-8') ?></strong>
-                                <small><?= htmlspecialchars((string) ($currentUser['email'] ?? 'michal@example.com'), ENT_QUOTES, 'UTF-8') ?></small>
+                                <div class="user-profile-name-row">
+                                    <strong><?= htmlspecialchars($user->getName(), ENT_QUOTES, 'UTF-8') ?></strong>
+                                    <?php if ($user->isAdmin()): ?>
+                                        <span class="role-badge-admin">ADMIN</span>
+                                    <?php endif; ?>
+                                </div>
+                                <small><?= htmlspecialchars($user->getEmail(), ENT_QUOTES, 'UTF-8') ?></small>
                             </div>
                         </div>
                         <hr class="user-dropdown-divider">
                         <form method="post" action="/logout" class="logout-form">
+                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($logoutCsrfToken, ENT_QUOTES, 'UTF-8') ?>">
                             <button type="submit" class="btn btn-outline btn-logout">Wyloguj się</button>
                         </form>
                     </div>

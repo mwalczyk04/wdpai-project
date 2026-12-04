@@ -9,7 +9,9 @@ use App\Controller\SecurityController;
 use App\Database;
 use App\Repository\CardRepository;
 use App\Repository\DeckRepository;
+use App\Repository\UserRepository;
 use App\Routing;
+use App\Service\AuthService;
 use App\Service\CsrfService;
 use App\Service\DeckService;
 
@@ -32,6 +34,7 @@ if (session_status() === PHP_SESSION_NONE) {
 $database = new Database();
 $csrfService = new CsrfService();
 $pdo = null;
+$authService = null;
 
 $getConnection = static function () use ($database, &$pdo): PDO {
     if ($pdo === null) {
@@ -39,6 +42,14 @@ $getConnection = static function () use ($database, &$pdo): PDO {
     }
 
     return $pdo;
+};
+
+$getAuthService = static function () use ($getConnection, &$authService): AuthService {
+    if ($authService === null) {
+        $authService = new AuthService(new UserRepository($getConnection()));
+    }
+
+    return $authService;
 };
 
 $createDeckService = static function () use ($getConnection): DeckService {
@@ -54,12 +65,31 @@ $createDeckService = static function () use ($getConnection): DeckService {
 $routing = new Routing();
 $routing->registerControllerFactory(
     DefaultController::class,
-    static fn (): DefaultController => new DefaultController($createDeckService()),
+    static fn (): DefaultController => new DefaultController(
+        $createDeckService(),
+        $getAuthService(),
+        $csrfService,
+    ),
 );
 $routing->registerControllerFactory(
     DeckController::class,
     static fn (): DeckController => new DeckController(
         $createDeckService(),
+        $getAuthService(),
+        $csrfService,
+    ),
+);
+$routing->registerControllerFactory(
+    ForumController::class,
+    static fn (): ForumController => new ForumController(
+        $getAuthService(),
+        $csrfService,
+    ),
+);
+$routing->registerControllerFactory(
+    SecurityController::class,
+    static fn (): SecurityController => new SecurityController(
+        $getAuthService(),
         $csrfService,
     ),
 );
@@ -86,5 +116,9 @@ $routeFound = $routing->dispatch(
 );
 
 if (!$routeFound) {
-    (new DefaultController($createDeckService()))->notFound();
+    (new DefaultController(
+        $createDeckService(),
+        $getAuthService(),
+        $csrfService,
+    ))->notFound();
 }

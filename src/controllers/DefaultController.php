@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Service\AuthService;
+use App\Service\CsrfService;
 use App\Service\DeckService;
 
 /**
@@ -11,17 +13,21 @@ use App\Service\DeckService;
  */
 final class DefaultController extends AppController
 {
-    public function __construct(private DeckService $deckService)
-    {
+    public function __construct(
+        private DeckService $deckService,
+        AuthService $authService,
+        CsrfService $csrfService,
+    ) {
+        parent::__construct($authService, $csrfService);
     }
 
     public function index(): void
     {
-        $dashboardData = $this->deckService->getRecentDashboardDecks(6);
+        $currentUser = $this->getCurrentUser();
+        $dashboardData = $this->deckService->getRecentDashboardDecks(6, $currentUser);
 
         $this->render('home', [
             'pageTitle' => 'VocabHub — Pulpit',
-            'userName' => 'Michał',
             'dueCardsCount' => 15,
             'recentDecks' => $dashboardData['decks'],
             'cardCounts' => $dashboardData['cardCounts'],

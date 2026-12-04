@@ -2,9 +2,12 @@
 
 use App\Model\Card;
 use App\Model\Deck;
+use App\Model\User;
 
 $recentDecks = is_array($recentDecks ?? null) ? $recentDecks : [];
 $cardCounts = is_array($cardCounts ?? null) ? $cardCounts : [];
+$user = ($currentUser ?? null) instanceof User ? $currentUser : null;
+$isLoggedIn = $user !== null;
 
 $primaryDeck = null;
 foreach ($recentDecks as $candidate) {
@@ -22,27 +25,43 @@ $primaryStudyLabel = $primaryDeck instanceof Deck ? 'Rozpocznij powtórkę →' 
 $minigameUrl = $primaryDeck instanceof Deck ? '/decks/' . (int) $primaryDeck->getId() : '/decks';
 ?>
 <main class="container main-content">
-    <section class="hero-card" aria-labelledby="welcome-heading">
-        <span class="hero-tag">Codzienna powtórka</span>
-        <h1 id="welcome-heading" class="hero-title">Cześć <?= htmlspecialchars((string) ($userName ?? 'Gość'), ENT_QUOTES, 'UTF-8') ?>, gotowy do nauki?</h1>
-        <p>Masz dzisiaj do powtórzenia <strong><?= (int) ($dueCardsCount ?? 0) ?></strong> słówek.</p>
-        <div>
-            <a href="<?= htmlspecialchars($primaryStudyUrl, ENT_QUOTES, 'UTF-8') ?>" class="btn btn-primary"><?= htmlspecialchars($primaryStudyLabel, ENT_QUOTES, 'UTF-8') ?></a>
-        </div>
-    </section>
+    <?php if ($isLoggedIn): ?>
+        <section class="hero-card" aria-labelledby="welcome-heading">
+            <span class="hero-tag">Codzienna powtórka</span>
+            <h1 id="welcome-heading" class="hero-title">Cześć <?= htmlspecialchars($user->getName(), ENT_QUOTES, 'UTF-8') ?>, gotowy do nauki?</h1>
+            <p>Masz dzisiaj do powtórzenia <strong><?= (int) ($dueCardsCount ?? 0) ?></strong> słówek.</p>
+            <div>
+                <a href="<?= htmlspecialchars($primaryStudyUrl, ENT_QUOTES, 'UTF-8') ?>" class="btn btn-primary"><?= htmlspecialchars($primaryStudyLabel, ENT_QUOTES, 'UTF-8') ?></a>
+            </div>
+        </section>
+    <?php else: ?>
+        <section class="hero-card" aria-labelledby="welcome-heading">
+            <span class="hero-tag">Nauka języków obcych</span>
+            <h1 id="welcome-heading" class="hero-title">Ucz się słownictwa skutecznie z VocabHub</h1>
+            <p>Zaloguj się lub załóż darmowe konto, aby tworzyć własne talie fiszek i zapisywać postępy powtórek.</p>
+            <div class="hero-actions">
+                <a href="/login" class="btn btn-primary">Zaloguj się</a>
+                <a href="/register" class="btn btn-outline btn-sm">Zarejestruj się</a>
+            </div>
+        </section>
+    <?php endif; ?>
 
     <section aria-labelledby="decks-heading">
         <header class="section-header">
-            <h2 id="decks-heading" class="section-title">Twoje talie</h2>
-            <a href="/decks/create" class="btn btn-outline" style="width: auto;">+ Utwórz talię</a>
+            <h2 id="decks-heading" class="section-title"><?= $isLoggedIn ? 'Twoje talie' : 'Polecane talie' ?></h2>
+            <?php if ($isLoggedIn): ?>
+                <a href="/decks/create" class="btn btn-outline" style="width: auto;">+ Utwórz talię</a>
+            <?php else: ?>
+                <a href="/decks" class="btn btn-outline" style="width: auto;">Przeglądaj wszystkie →</a>
+            <?php endif; ?>
         </header>
 
         <?php if ($recentDecks === []): ?>
             <article class="card empty-state">
-                <h3 class="card-title">Brak zapisanych talii</h3>
-                <p class="card-meta">Utwórz pierwszą talię, aby pojawiła się na Twoim pulpicie.</p>
+                <h3 class="card-title"><?= $isLoggedIn ? 'Brak zapisanych talii' : 'Brak opublikowanych talii' ?></h3>
+                <p class="card-meta"><?= $isLoggedIn ? 'Utwórz pierwszą talię, aby pojawiła się na Twoim pulpicie.' : 'Załóż konto i utwórz pierwszą publiczną talię fiszek.' ?></p>
                 <div>
-                    <a href="/decks/create" class="btn btn-primary">+ Utwórz talię</a>
+                    <a href="<?= $isLoggedIn ? '/decks/create' : '/register' ?>" class="btn btn-primary"><?= $isLoggedIn ? '+ Utwórz talię' : 'Zarejestruj się' ?></a>
                 </div>
             </article>
         <?php else: ?>
@@ -66,14 +85,16 @@ $minigameUrl = $primaryDeck instanceof Deck ? '/decks/' . (int) $primaryDeck->ge
                             <span class="badge">Level <?= htmlspecialchars($deck->getCefrLevel(), ENT_QUOTES, 'UTF-8') ?></span>
                             <div class="card-tag-actions">
                                 <span class="badge <?= $statusClass ?>"><?= htmlspecialchars($deck->getStatusLabel(), ENT_QUOTES, 'UTF-8') ?></span>
-                                <a
-                                    href="/decks/<?= $deckId ?>/edit"
-                                    class="card-edit-link"
-                                    aria-label="Edytuj talię <?= htmlspecialchars($deck->getTitle(), ENT_QUOTES, 'UTF-8') ?>"
-                                    title="Edytuj talię"
-                                >
-                                    <i class="fa-regular fa-pen-to-square" aria-hidden="true"></i>
-                                </a>
+                                <?php if ($isLoggedIn && $deck->canBeManagedBy($user)): ?>
+                                    <a
+                                        href="/decks/<?= $deckId ?>/edit"
+                                        class="card-edit-link"
+                                        aria-label="Edytuj talię <?= htmlspecialchars($deck->getTitle(), ENT_QUOTES, 'UTF-8') ?>"
+                                        title="Edytuj talię"
+                                    >
+                                        <i class="fa-regular fa-pen-to-square" aria-hidden="true"></i>
+                                    </a>
+                                <?php endif; ?>
                             </div>
                         </header>
                         <h3 class="card-title"><?= htmlspecialchars($deck->getTitle(), ENT_QUOTES, 'UTF-8') ?></h3>
@@ -93,7 +114,7 @@ $minigameUrl = $primaryDeck instanceof Deck ? '/decks/' . (int) $primaryDeck->ge
             <h2 id="game-heading" class="card-title">Szybka minigra</h2>
             <p class="card-meta">Dopasuj pary słówek i ich znaczeń w 2-minutowej rundzie.</p>
             <div>
-                <a href="<?= htmlspecialchars($minigameUrl, ENT_QUOTES, 'UTF-8') ?>" class="btn btn-primary">Zagraj rundę</a>
+                <a href="<?= htmlspecialchars($isLoggedIn ? $minigameUrl : '/decks', ENT_QUOTES, 'UTF-8') ?>" class="btn btn-primary"><?= $isLoggedIn ? 'Zagraj rundę' : 'Zobacz talie' ?></a>
             </div>
         </section>
 
