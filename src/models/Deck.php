@@ -40,6 +40,7 @@ final class Deck
 
     public function __construct(
         private ?int $id,
+        private int $userId,
         private string $title,
         private ?string $description,
         private string $language,
@@ -53,6 +54,36 @@ final class Deck
     public function getId(): ?int
     {
         return $this->id;
+    }
+
+    public function getUserId(): int
+    {
+        return $this->userId;
+    }
+
+    public function isOwnedBy(?int $userId): bool
+    {
+        return $userId !== null && $this->userId === $userId;
+    }
+
+    public function canBeViewedBy(?User $user): bool
+    {
+        if ($user === null) {
+            return false;
+        }
+
+        return $this->status === 'published'
+            || $user->isAdmin()
+            || $this->isOwnedBy($user->getId());
+    }
+
+    public function canBeManagedBy(?User $user): bool
+    {
+        if ($user === null) {
+            return false;
+        }
+
+        return $user->isAdmin() || $this->isOwnedBy($user->getId());
     }
 
     public function setId(int $id): void

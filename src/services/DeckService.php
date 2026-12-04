@@ -8,6 +8,7 @@ use App\Dto\DeckFormDTO;
 use App\Exception\ValidationException;
 use App\Model\Card;
 use App\Model\Deck;
+use App\Model\User;
 use App\Repository\CardRepositoryInterface;
 use App\Repository\DeckRepositoryInterface;
 use App\ValueObject\CardContent;
@@ -30,9 +31,9 @@ final class DeckService
     /**
      * @return array{decks: list<Deck>, cardCounts: array<int, int>}
      */
-    public function getCatalogDecks(): array
+    public function getCatalogDecks(?User $user = null): array
     {
-        $decks = $this->deckRepository->findAll();
+        $decks = $this->deckRepository->findCatalogForUser($user);
 
         return [
             'decks' => $decks,
@@ -43,9 +44,11 @@ final class DeckService
     /**
      * @return array{decks: list<Deck>, cardCounts: array<int, int>}
      */
-    public function getRecentDashboardDecks(int $limit = 6): array
+    public function getRecentDashboardDecks(int $limit = 6, ?User $user = null): array
     {
-        $decks = $this->deckRepository->findRecent($limit);
+        $decks = $user !== null && $user->getId() !== null
+            ? $this->deckRepository->findRecentByUserId((int) $user->getId(), $limit)
+            : $this->deckRepository->findRecentPublished($limit);
 
         return [
             'decks' => $decks,
@@ -72,15 +75,17 @@ final class DeckService
     /**
      * Validates and persists a new deck along with its submitted cards in one transaction.
      */
-    public function createDeck(DeckFormDTO $dto): Deck
+    public function createDeck(DeckFormDTO $dto, User $owner): Deck
     {
         $validated = $this->validateDeckForm($dto);
         $metadata = $validated['metadata'];
+        $ownerId = (int) $owner->getId();
 
         /** @var Deck */
-        return $this->runInTransaction(function () use ($metadata, $validated): Deck {
+        return $this->runInTransaction(function () use ($ownerId, $metadata, $validated): Deck {
             $deck = new Deck(
                 null,
+                $ownerId,
                 $metadata->title,
                 $metadata->description,
                 $metadata->language,

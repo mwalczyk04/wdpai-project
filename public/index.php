@@ -15,6 +15,20 @@ use App\Service\DeckService;
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
 
+$isHttps = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+
+session_set_cookie_params([
+    'lifetime' => 0,
+    'path' => '/',
+    'secure' => $isHttps,
+    'httponly' => true,
+    'samesite' => 'Lax',
+]);
+
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
 $database = new Database();
 $csrfService = new CsrfService();
 $pdo = null;
