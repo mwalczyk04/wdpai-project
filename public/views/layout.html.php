@@ -1,3 +1,16 @@
+<?php
+$publicDir = dirname(__DIR__);
+$versionedAsset = static function (string $path) use ($publicDir): string {
+    if (str_starts_with($path, '/') && !str_contains($path, '?')) {
+        $fullPath = $publicDir . $path;
+        if (is_file($fullPath)) {
+            return $path . '?v=' . filemtime($fullPath);
+        }
+    }
+
+    return $path;
+};
+?>
 <!doctype html>
 <html lang="pl">
 <head>
@@ -5,10 +18,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= htmlspecialchars($pageTitle ?? 'VocabHub', ENT_QUOTES, 'UTF-8') ?></title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-    <link rel="stylesheet" href="/css/style.css?v=<?= time() ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars($versionedAsset('/css/style.css'), ENT_QUOTES, 'UTF-8') ?>">
     <?php if (!empty($styles) && is_array($styles)): ?>
         <?php foreach ($styles as $style): ?>
-            <link rel="stylesheet" href="<?= htmlspecialchars($style, ENT_QUOTES, 'UTF-8') ?>">
+            <link rel="stylesheet" href="<?= htmlspecialchars($versionedAsset((string) $style), ENT_QUOTES, 'UTF-8') ?>">
         <?php endforeach; ?>
     <?php endif; ?>
     <script>
@@ -21,11 +34,11 @@
             } catch (e) {}
         })();
     </script>
-    <script src="/js/theme.js" defer></script>
-    <script src="/js/user-menu.js" defer></script>
+    <script src="<?= htmlspecialchars($versionedAsset('/js/theme.js'), ENT_QUOTES, 'UTF-8') ?>" defer></script>
+    <script src="<?= htmlspecialchars($versionedAsset('/js/user-menu.js'), ENT_QUOTES, 'UTF-8') ?>" defer></script>
     <?php if (!empty($scripts) && is_array($scripts)): ?>
         <?php foreach ($scripts as $script): ?>
-            <script src="<?= htmlspecialchars($script, ENT_QUOTES, 'UTF-8') ?>" defer></script>
+            <script src="<?= htmlspecialchars($versionedAsset((string) $script), ENT_QUOTES, 'UTF-8') ?>" defer></script>
         <?php endforeach; ?>
     <?php endif; ?>
 </head>
