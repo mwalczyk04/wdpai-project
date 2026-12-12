@@ -104,6 +104,12 @@ textarea.field-input {
   padding-bottom: var(--space-2);
 }
 
+.cards-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
 .card-row {
   display: flex;
   flex-direction: column;
@@ -112,6 +118,12 @@ textarea.field-input {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   padding: var(--space-2);
+}
+
+.card-row-marked-delete {
+  opacity: 0.55;
+  border-style: dashed;
+  border-color: color-mix(in srgb, #ef4444 45%, var(--color-border));
 }
 
 .card-row-header {
@@ -135,6 +147,24 @@ textarea.field-input {
   font-weight: 600;
   color: #ef4444;
   cursor: pointer;
+}
+
+.btn-remove-card {
+  background: transparent;
+  border: 1px solid color-mix(in srgb, #ef4444 35%, var(--color-border));
+  border-radius: var(--radius-sm);
+  color: #ef4444;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.25rem 0.6rem;
+  cursor: pointer;
+}
+
+.btn-remove-card:hover {
+  background-color: color-mix(in srgb, #ef4444 10%, transparent);
+  border-color: #ef4444;
+  color: #dc2626;
 }
 
 @media (min-width: 48rem) {

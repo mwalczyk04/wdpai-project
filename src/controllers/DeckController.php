@@ -422,6 +422,7 @@ final class DeckController extends AppController
                 ? ($this->csrfService?->getToken(self::DELETE_CSRF_KEY) ?? '')
                 : null,
             'styles' => ['/css/deck-create.css'],
+            'scripts' => ['/js/deck-form.js'],
             'csrfToken' => $this->csrfService?->getToken($formConfig['csrfKey']) ?? '',
             'errors' => $errors,
             'old' => array_merge($defaults, $old),

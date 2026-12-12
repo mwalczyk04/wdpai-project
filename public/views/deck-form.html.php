@@ -11,20 +11,22 @@ $submitLabel = (string) ($submitLabel ?? 'Zapisz talię');
 $isEdit = !empty($deleteAction);
 
 $cardRows = is_array($old['cards'] ?? null) ? $old['cards'] : [];
-$savedCardsCount = count(array_filter(
+$activeCardsCount = count(array_filter(
     $cardRows,
-    static fn (mixed $row): bool => is_array($row) && (($row['id'] ?? null) !== null || trim((string) ($row['front'] ?? '')) !== ''),
+    static fn (mixed $row): bool => is_array($row)
+        && empty($row['delete'])
+        && (($row['id'] ?? null) !== null || trim((string) ($row['front'] ?? '')) !== '' || trim((string) ($row['back'] ?? '')) !== ''),
 ));
 
 if ($errors === []) {
-    $blankCount = $isEdit ? 2 : ($cardRows === [] ? 3 : 0);
+    $blankCount = $isEdit ? 1 : ($cardRows === [] ? 1 : 0);
     for ($i = 0; $i < $blankCount; $i++) {
         $cardRows[] = ['id' => null, 'front' => '', 'back' => '', 'example' => '', 'delete' => false];
     }
 }
 ?>
 <main class="container main-content">
-    <form method="post" action="<?= htmlspecialchars($formAction, ENT_QUOTES, 'UTF-8') ?>">
+    <form id="deck-form" method="post" action="<?= htmlspecialchars($formAction, ENT_QUOTES, 'UTF-8') ?>">
         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string) ($csrfToken ?? ''), ENT_QUOTES, 'UTF-8') ?>">
 
         <div class="deck-create-header">
@@ -59,8 +61,10 @@ if ($errors === []) {
                     maxlength="150"
                     required
                     placeholder="np. Spanish Basics"
+                    aria-describedby="deck-title-error"
                     value="<?= htmlspecialchars((string) ($old['title'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"
                 >
+                <p id="deck-title-error" class="field-error" aria-live="polite"></p>
             </div>
 
             <div class="form-field">
@@ -121,71 +125,94 @@ if ($errors === []) {
 
         <section class="form-box" aria-labelledby="cards-section-heading">
             <div class="cards-section-header">
-                <h2 id="cards-section-heading" class="form-box-title">Karty (<?= $savedCardsCount ?>)</h2>
-                <button type="button" class="btn btn-outline" style="width: auto; padding: 0.35rem 0.75rem; font-size: 0.8125rem;">+ Dodaj kartę</button>
+                <h2 id="cards-section-heading" class="form-box-title">Karty (<span id="cards-count"><?= $activeCardsCount ?></span>)</h2>
+                <button type="button" id="add-card-btn" class="btn btn-outline btn-sm">+ Dodaj kartę</button>
             </div>
 
-            <?php foreach ($cardRows as $index => $row): ?>
-                <?php
-                $rowId = $row['id'] ?? null;
-                $rowNumber = (int) $index + 1;
-                ?>
-                <div class="card-row">
-                    <?php if ($rowId !== null): ?>
-                        <input type="hidden" name="cards[<?= (int) $index ?>][id]" value="<?= (int) $rowId ?>">
-                    <?php endif; ?>
-
-                    <div class="card-row-header">
-                        <span class="card-row-title">Fiszka #<?= $rowNumber ?></span>
+            <div id="cards-container" class="cards-list" data-next-index="<?= count($cardRows) ?>">
+                <?php foreach ($cardRows as $index => $row): ?>
+                    <?php
+                    $rowId = $row['id'] ?? null;
+                    $rowNumber = (int) $index + 1;
+                    $isMarkedDelete = !empty($row['delete']);
+                    ?>
+                    <div
+                        class="card-row<?= $isMarkedDelete ? ' card-row-marked-delete' : '' ?>"
+                        data-card-row
+                        <?= $rowId !== null ? 'data-existing-card="1"' : '' ?>
+                    >
                         <?php if ($rowId !== null): ?>
-                            <label class="card-delete-toggle">
-                                <input type="checkbox" name="cards[<?= (int) $index ?>][delete]" value="1"<?= !empty($row['delete']) ? ' checked' : '' ?>>
-                                Usuń fiszkę
-                            </label>
+                            <input type="hidden" name="cards[<?= (int) $index ?>][id]" value="<?= (int) $rowId ?>">
                         <?php endif; ?>
-                    </div>
 
-                    <div class="grid-two-cols">
+                        <div class="card-row-header">
+                            <span class="card-row-title">Fiszka #<?= $rowNumber ?></span>
+                            <?php if ($rowId !== null): ?>
+                                <label class="card-delete-toggle">
+                                    <input
+                                        type="checkbox"
+                                        class="card-delete-checkbox"
+                                        name="cards[<?= (int) $index ?>][delete]"
+                                        value="1"<?= $isMarkedDelete ? ' checked' : '' ?>
+                                    >
+                                    Usuń fiszkę
+                                </label>
+                            <?php else: ?>
+                                <button type="button" class="btn-remove-card">Usuń</button>
+                            <?php endif; ?>
+                        </div>
+
+                        <div class="grid-two-cols">
+                            <div class="form-field">
+                                <label for="card-front-<?= (int) $index ?>" class="field-label">Przód (pojęcie)</label>
+                                <input
+                                    type="text"
+                                    id="card-front-<?= (int) $index ?>"
+                                    name="cards[<?= (int) $index ?>][front]"
+                                    class="field-input"
+                                    maxlength="200"
+                                    placeholder="np. negotiation"
+                                    data-card-field="front"
+                                    aria-describedby="card-front-<?= (int) $index ?>-error"
+                                    value="<?= htmlspecialchars((string) ($row['front'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"
+                                >
+                                <p id="card-front-<?= (int) $index ?>-error" class="field-error" aria-live="polite"></p>
+                            </div>
+                            <div class="form-field">
+                                <label for="card-back-<?= (int) $index ?>" class="field-label">Tył (tłumaczenie)</label>
+                                <input
+                                    type="text"
+                                    id="card-back-<?= (int) $index ?>"
+                                    name="cards[<?= (int) $index ?>][back]"
+                                    class="field-input"
+                                    maxlength="200"
+                                    placeholder="np. negocjacje"
+                                    data-card-field="back"
+                                    aria-describedby="card-back-<?= (int) $index ?>-error"
+                                    value="<?= htmlspecialchars((string) ($row['back'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"
+                                >
+                                <p id="card-back-<?= (int) $index ?>-error" class="field-error" aria-live="polite"></p>
+                            </div>
+                        </div>
+
                         <div class="form-field">
-                            <label for="card-front-<?= (int) $index ?>" class="field-label">Przód (pojęcie)</label>
+                            <label for="card-example-<?= (int) $index ?>" class="field-label">Przykład zdania (opcjonalny)</label>
                             <input
                                 type="text"
-                                id="card-front-<?= (int) $index ?>"
-                                name="cards[<?= (int) $index ?>][front]"
+                                id="card-example-<?= (int) $index ?>"
+                                name="cards[<?= (int) $index ?>][example]"
                                 class="field-input"
-                                maxlength="200"
-                                placeholder="np. negotiation"
-                                value="<?= htmlspecialchars((string) ($row['front'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"
+                                maxlength="1000"
+                                placeholder="np. The negotiation took two hours."
+                                data-card-field="example"
+                                aria-describedby="card-example-<?= (int) $index ?>-error"
+                                value="<?= htmlspecialchars((string) ($row['example'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"
                             >
-                        </div>
-                        <div class="form-field">
-                            <label for="card-back-<?= (int) $index ?>" class="field-label">Tył (tłumaczenie)</label>
-                            <input
-                                type="text"
-                                id="card-back-<?= (int) $index ?>"
-                                name="cards[<?= (int) $index ?>][back]"
-                                class="field-input"
-                                maxlength="200"
-                                placeholder="np. negocjacje"
-                                value="<?= htmlspecialchars((string) ($row['back'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"
-                            >
+                            <p id="card-example-<?= (int) $index ?>-error" class="field-error" aria-live="polite"></p>
                         </div>
                     </div>
-
-                    <div class="form-field">
-                        <label for="card-example-<?= (int) $index ?>" class="field-label">Przykład zdania (opcjonalny)</label>
-                        <input
-                            type="text"
-                            id="card-example-<?= (int) $index ?>"
-                            name="cards[<?= (int) $index ?>][example]"
-                            class="field-input"
-                            maxlength="1000"
-                            placeholder="np. The negotiation took two hours."
-                            value="<?= htmlspecialchars((string) ($row['example'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"
-                        >
-                    </div>
-                </div>
-            <?php endforeach; ?>
+                <?php endforeach; ?>
+            </div>
         </section>
     </form>
 
@@ -195,7 +222,7 @@ if ($errors === []) {
                 method="post"
                 action="<?= htmlspecialchars((string) $deleteAction, ENT_QUOTES, 'UTF-8') ?>"
                 class="inline-action-form"
-                onsubmit="return confirm('Czy na pewno chcesz trwale usunąć tę talię?');"
+                data-confirm="Czy na pewno chcesz trwale usunąć tę talię?"
             >
                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string) $deleteCsrfToken, ENT_QUOTES, 'UTF-8') ?>">
                 <button type="submit" class="btn btn-outline btn-sm btn-danger-outline">Usuń talię</button>
