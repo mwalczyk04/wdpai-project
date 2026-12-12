@@ -52,13 +52,25 @@ $notice = is_string($notice ?? null) ? $notice : null;
                         placeholder="twoj@email.pl"
                         required
                         autocomplete="email"
+                        aria-describedby="login-email-error"
                         value="<?= htmlspecialchars((string) ($old['email'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"
                     >
+                    <p id="login-email-error" class="field-error" aria-live="polite"></p>
                 </div>
 
                 <div class="form-group">
                     <label for="login-password" class="form-label"><i class="fa-solid fa-key" aria-hidden="true"></i> Hasło:</label>
-                    <input type="password" id="login-password" name="password" class="form-input" placeholder="••••••••" required autocomplete="current-password">
+                    <input
+                        type="password"
+                        id="login-password"
+                        name="password"
+                        class="form-input"
+                        placeholder="••••••••"
+                        required
+                        autocomplete="current-password"
+                        aria-describedby="login-password-error"
+                    >
+                    <p id="login-password-error" class="field-error" aria-live="polite"></p>
                 </div>
 
                 <button type="submit" class="btn btn-primary btn-block">Zaloguj się</button>

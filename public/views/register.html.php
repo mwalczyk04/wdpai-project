@@ -40,8 +40,10 @@ $errors = is_array($errors ?? null) ? $errors : [];
                         maxlength="100"
                         required
                         autocomplete="name"
+                        aria-describedby="register-name-error"
                         value="<?= htmlspecialchars((string) ($old['name'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"
                     >
+                    <p id="register-name-error" class="field-error" aria-live="polite"></p>
                 </div>
 
                 <div class="form-group">
@@ -55,18 +57,42 @@ $errors = is_array($errors ?? null) ? $errors : [];
                         maxlength="255"
                         required
                         autocomplete="email"
+                        aria-describedby="register-email-error"
                         value="<?= htmlspecialchars((string) ($old['email'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"
                     >
+                    <p id="register-email-error" class="field-error" aria-live="polite"></p>
                 </div>
 
                 <div class="form-group">
                     <label for="register-password" class="form-label"><i class="fa-solid fa-key" aria-hidden="true"></i> Hasło (min. 8 znaków):</label>
-                    <input type="password" id="register-password" name="password" class="form-input" placeholder="••••••••" minlength="8" required autocomplete="new-password">
+                    <input
+                        type="password"
+                        id="register-password"
+                        name="password"
+                        class="form-input"
+                        placeholder="••••••••"
+                        minlength="8"
+                        required
+                        autocomplete="new-password"
+                        aria-describedby="register-password-error"
+                    >
+                    <p id="register-password-error" class="field-error" aria-live="polite"></p>
                 </div>
 
                 <div class="form-group">
                     <label for="register-confirm-password" class="form-label"><i class="fa-solid fa-key" aria-hidden="true"></i> Potwierdź hasło:</label>
-                    <input type="password" id="register-confirm-password" name="confirm_password" class="form-input" placeholder="••••••••" minlength="8" required autocomplete="new-password">
+                    <input
+                        type="password"
+                        id="register-confirm-password"
+                        name="confirm_password"
+                        class="form-input"
+                        placeholder="••••••••"
+                        minlength="8"
+                        required
+                        autocomplete="new-password"
+                        aria-describedby="register-confirm-password-error"
+                    >
+                    <p id="register-confirm-password-error" class="field-error" aria-live="polite"></p>
                 </div>
 
                 <button type="submit" class="btn btn-primary btn-block">Zarejestruj się</button>

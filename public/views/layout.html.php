@@ -23,6 +23,11 @@
     </script>
     <script src="/js/theme.js" defer></script>
     <script src="/js/user-menu.js" defer></script>
+    <?php if (!empty($scripts) && is_array($scripts)): ?>
+        <?php foreach ($scripts as $script): ?>
+            <script src="<?= htmlspecialchars($script, ENT_QUOTES, 'UTF-8') ?>" defer></script>
+        <?php endforeach; ?>
+    <?php endif; ?>
 </head>
 <body>
     <?php if (!($hideHeader ?? false)): ?>

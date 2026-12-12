@@ -146,6 +146,7 @@ final class SecurityController extends AppController
         $this->render($template, array_merge($variables, [
             'pageTitle' => $pageTitle,
             'styles' => ['/css/auth.css'],
+            'scripts' => ['/js/auth-validation.js'],
             'hideHeader' => true,
         ]));
     }

@@ -725,3 +725,39 @@ a:focus-visible {
   font-size: 0.875rem;
   color: var(--color-muted);
 }
+
+.form-input.is-invalid,
+.field-input.is-invalid {
+  border-color: #ef4444;
+}
+
+.auth-form .form-input.is-invalid:focus,
+.field-input.is-invalid:focus-visible {
+  border-color: #ef4444;
+  box-shadow: 0 0 0 3px color-mix(in srgb, #ef4444 20%, transparent);
+}
+
+.form-input.is-valid,
+.field-input.is-valid {
+  border-color: #10b981;
+}
+
+.auth-form .form-input.is-valid:focus,
+.field-input.is-valid:focus-visible {
+  border-color: #10b981;
+  box-shadow: 0 0 0 3px color-mix(in srgb, #10b981 20%, transparent);
+}
+
+.field-error {
+  color: #dc2626;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+.field-error:empty {
+  display: none;
+}
+
+[data-theme="dark"] .field-error {
+  color: #fca5a5;
+}
