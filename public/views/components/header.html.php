@@ -15,6 +15,9 @@ $logoutCsrfToken = (string) ($logoutCsrfToken ?? '');
                 <li><a href="/"<?= $currentUri === '/' ? ' aria-current="page"' : '' ?>>Pulpit</a></li>
                 <li><a href="/decks"<?= str_starts_with($currentUri, '/decks') ? ' aria-current="page"' : '' ?>>Talie</a></li>
                 <li><a href="/forum"<?= str_starts_with($currentUri, '/forum') ? ' aria-current="page"' : '' ?>>Forum</a></li>
+                <?php if ($user !== null && $user->isAdmin()): ?>
+                    <li><a href="/admin/users"<?= str_starts_with($currentUri, '/admin/users') ? ' aria-current="page"' : '' ?>>Użytkownicy</a></li>
+                <?php endif; ?>
             </ul>
         </nav>
         <div class="header-utils">

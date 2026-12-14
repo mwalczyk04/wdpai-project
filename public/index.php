@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Controller\AdminController;
 use App\Controller\DeckController;
 use App\Controller\DefaultController;
 use App\Controller\ForumController;
@@ -95,6 +96,13 @@ $routing->registerControllerFactory(
     ),
 );
 $routing->registerControllerFactory(
+    AdminController::class,
+    static fn (): AdminController => new AdminController(
+        $getAuthService(),
+        $csrfService,
+    ),
+);
+$routing->registerControllerFactory(
     UserApiController::class,
     static fn (): UserApiController => new UserApiController(
         new UserRepository($getConnection()),
@@ -118,6 +126,7 @@ $routing->post('/login', SecurityController::class, 'login');
 $routing->get('/register', SecurityController::class, 'register');
 $routing->post('/register', SecurityController::class, 'register');
 $routing->post('/logout', SecurityController::class, 'logout');
+$routing->get('/admin/users', AdminController::class, 'users');
 $routing->get('/api/users', UserApiController::class, 'index');
 $routing->patch('/api/users/{id}/block', UserApiController::class, 'block');
 $routing->delete('/api/users/{id}', UserApiController::class, 'delete');

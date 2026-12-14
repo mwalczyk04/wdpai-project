@@ -1,0 +1,146 @@
+.users-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.users-panel__eyebrow {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-brand);
+}
+
+.users-panel__status {
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+
+.users-panel__status.is-error {
+  color: #dc2626;
+}
+
+[data-theme="dark"] .users-panel__status.is-error {
+  color: #fca5a5;
+}
+
+.users-list {
+  display: grid;
+  gap: var(--space-2);
+  list-style: none;
+  padding: 0;
+}
+
+.user-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.user-row.is-blocked {
+  border-style: dashed;
+  border-color: color-mix(in srgb, #ef4444 45%, var(--color-border));
+}
+
+.user-row__identity {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.user-row__name-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.user-row__name {
+  font-size: 1rem;
+  color: var(--color-text);
+}
+
+.user-row__email {
+  font-size: 0.875rem;
+  color: var(--color-muted);
+  word-break: break-word;
+}
+
+.user-row__status {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.15rem 0.55rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-background);
+  color: var(--color-muted);
+}
+
+.user-row__status.is-admin {
+  background-color: var(--color-brand-subtle);
+  color: var(--color-brand);
+}
+
+.user-row__status.is-blocked {
+  background-color: color-mix(in srgb, #ef4444 14%, var(--color-surface));
+  color: #dc2626;
+}
+
+[data-theme="dark"] .user-row__status.is-blocked {
+  color: #fca5a5;
+}
+
+.user-row__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.user-row__self-badge {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+
+.user-action {
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-background);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.user-action--block:hover {
+  border-color: var(--color-brand);
+  color: var(--color-brand);
+  background-color: var(--color-brand-subtle);
+}
+
+.user-action--delete {
+  border-color: color-mix(in srgb, #ef4444 35%, var(--color-border));
+  color: #ef4444;
+}
+
+.user-action--delete:hover {
+  background-color: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+}
+
+.user-action:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
