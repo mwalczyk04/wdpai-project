@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Controller\AdminController;
+use App\Controller\DeckApiController;
 use App\Controller\DeckController;
 use App\Controller\DefaultController;
 use App\Controller\ForumController;
@@ -82,6 +83,14 @@ $routing->registerControllerFactory(
     ),
 );
 $routing->registerControllerFactory(
+    DeckApiController::class,
+    static fn (): DeckApiController => new DeckApiController(
+        $createDeckService(),
+        $getAuthService(),
+        $csrfService,
+    ),
+);
+$routing->registerControllerFactory(
     ForumController::class,
     static fn (): ForumController => new ForumController(
         $getAuthService(),
@@ -127,6 +136,7 @@ $routing->get('/register', SecurityController::class, 'register');
 $routing->post('/register', SecurityController::class, 'register');
 $routing->post('/logout', SecurityController::class, 'logout');
 $routing->get('/admin/users', AdminController::class, 'users');
+$routing->get('/api/decks', DeckApiController::class, 'index');
 $routing->get('/api/users', UserApiController::class, 'index');
 $routing->patch('/api/users/{id}/block', UserApiController::class, 'block');
 $routing->delete('/api/users/{id}', UserApiController::class, 'delete');

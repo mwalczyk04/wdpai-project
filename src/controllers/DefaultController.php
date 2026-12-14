@@ -28,7 +28,6 @@ final class DefaultController extends AppController
 
         $this->render('home', [
             'pageTitle' => 'VocabHub — Pulpit',
-            'dueCardsCount' => 15,
             'recentDecks' => $dashboardData['decks'],
             'cardCounts' => $dashboardData['cardCounts'],
         ]);

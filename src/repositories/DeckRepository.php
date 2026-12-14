@@ -36,29 +36,70 @@ final class DeckRepository implements DeckRepositoryInterface
     /** @return list<Deck> */
     public function findCatalogForUser(?User $user): array
     {
+        return $this->findCatalogFiltered($user);
+    }
+
+    /** @return list<Deck> */
+    public function findCatalogFiltered(
+        ?User $user,
+        string $query = '',
+        ?string $language = null,
+        ?string $cefrLevel = null,
+        string $sort = 'newest',
+    ): array {
+        $joins = '';
+        $where = [];
+        $params = [];
+
         if ($user !== null && $user->isAdmin()) {
-            return $this->findAll();
+            // Admin sees all deck statuses.
+        } elseif ($user !== null && $user->getId() !== null) {
+            $where[] = "(d.status = 'published' OR (d.user_id = :user_id AND d.status = 'draft'))";
+            $params['user_id'] = (int) $user->getId();
+        } else {
+            $where[] = "d.status = 'published'";
         }
 
-        if ($user !== null && $user->getId() !== null) {
-            $statement = $this->database->prepare(
-                'SELECT ' . self::DECK_COLUMNS . "
-                 FROM decks
-                 WHERE status = 'published'
-                    OR (user_id = :user_id AND status = 'draft')
-                 ORDER BY created_at DESC, id DESC"
-            );
-            $statement->execute(['user_id' => (int) $user->getId()]);
-
-            return $this->mapRowsToDecks($statement->fetchAll());
+        $trimmedQuery = trim($query);
+        if ($trimmedQuery !== '') {
+            $escaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $trimmedQuery);
+            $pattern = '%' . $escaped . '%';
+            $where[] = "(d.title ILIKE :search_title ESCAPE '!' OR COALESCE(d.description, '') ILIKE :search_desc ESCAPE '!')";
+            $params['search_title'] = $pattern;
+            $params['search_desc'] = $pattern;
         }
 
-        $statement = $this->database->query(
-            'SELECT ' . self::DECK_COLUMNS . "
-             FROM decks
-             WHERE status = 'published'
-             ORDER BY created_at DESC, id DESC"
-        );
+        if ($language !== null && $language !== '') {
+            $where[] = 'd.language = :language';
+            $params['language'] = $language;
+        }
+
+        if ($cefrLevel !== null && $cefrLevel !== '') {
+            $where[] = 'd.cefr_level = :cefr_level';
+            $params['cefr_level'] = $cefrLevel;
+        }
+
+        if ($sort === 'cards_desc') {
+            $joins = ' LEFT JOIN (SELECT deck_id, COUNT(*) AS card_count FROM cards GROUP BY deck_id) cc ON cc.deck_id = d.id';
+        }
+
+        $orderBy = match ($sort) {
+            'alphabetical' => 'ORDER BY LOWER(d.title) ASC, d.id DESC',
+            'cards_desc' => 'ORDER BY COALESCE(cc.card_count, 0) DESC, d.created_at DESC, d.id DESC',
+            default => 'ORDER BY d.created_at DESC, d.id DESC',
+        };
+
+        $sql = 'SELECT d.id, d.user_id, d.title, d.description, d.language, d.cefr_level, d.status, d.created_at, d.updated_at
+                FROM decks d' . $joins;
+
+        if ($where !== []) {
+            $sql .= ' WHERE ' . implode(' AND ', $where);
+        }
+
+        $sql .= ' ' . $orderBy;
+
+        $statement = $this->database->prepare($sql);
+        $statement->execute($params);
 
         return $this->mapRowsToDecks($statement->fetchAll());
     }

@@ -27,9 +27,8 @@ $minigameUrl = $primaryDeck instanceof Deck ? '/decks/' . (int) $primaryDeck->ge
 <main class="container main-content">
     <?php if ($isLoggedIn): ?>
         <section class="hero-card" aria-labelledby="welcome-heading">
-            <span class="hero-tag">Codzienna powtórka</span>
+            <span class="hero-tag">Pulpit nauki</span>
             <h1 id="welcome-heading" class="hero-title">Cześć <?= htmlspecialchars($user->getName(), ENT_QUOTES, 'UTF-8') ?>, gotowy do nauki?</h1>
-            <p>Masz dzisiaj do powtórzenia <strong><?= (int) ($dueCardsCount ?? 0) ?></strong> słówek.</p>
             <div>
                 <a href="<?= htmlspecialchars($primaryStudyUrl, ENT_QUOTES, 'UTF-8') ?>" class="btn btn-primary"><?= htmlspecialchars($primaryStudyLabel, ENT_QUOTES, 'UTF-8') ?></a>
             </div>

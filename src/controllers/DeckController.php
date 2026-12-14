@@ -309,6 +309,7 @@ final class DeckController extends AppController
             'decks' => $catalogData['decks'],
             'cardCounts' => $catalogData['cardCounts'],
             'errors' => $errors,
+            'scripts' => ['/js/decks-catalog.js'],
         ]);
     }
 

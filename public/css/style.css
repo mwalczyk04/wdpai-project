@@ -761,3 +761,20 @@ a:focus-visible {
 [data-theme="dark"] .field-error {
   color: #fca5a5;
 }
+
+.catalog-status {
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+
+.catalog-status:empty {
+  display: none;
+}
+
+.catalog-status.is-error {
+  color: #dc2626;
+}
+
+[data-theme="dark"] .catalog-status.is-error {
+  color: #fca5a5;
+}

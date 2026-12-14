@@ -19,6 +19,15 @@ interface DeckRepositoryInterface
     public function findCatalogForUser(?User $user): array;
 
     /** @return list<Deck> */
+    public function findCatalogFiltered(
+        ?User $user,
+        string $query = '',
+        ?string $language = null,
+        ?string $cefrLevel = null,
+        string $sort = 'newest',
+    ): array;
+
+    /** @return list<Deck> */
     public function findRecent(int $limit = 6): array;
 
     /** @return list<Deck> */

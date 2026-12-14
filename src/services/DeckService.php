@@ -21,6 +21,13 @@ use Throwable;
  */
 final class DeckService
 {
+    /** @var list<string> */
+    public const array ALLOWED_SORTS = [
+        'newest',
+        'alphabetical',
+        'cards_desc',
+    ];
+
     public function __construct(
         private PDO $database,
         private DeckRepositoryInterface $deckRepository,
@@ -34,6 +41,41 @@ final class DeckService
     public function getCatalogDecks(?User $user = null): array
     {
         $decks = $this->deckRepository->findCatalogForUser($user);
+
+        return [
+            'decks' => $decks,
+            'cardCounts' => $this->loadCardCounts($decks),
+        ];
+    }
+
+    /**
+     * @return array{decks: list<Deck>, cardCounts: array<int, int>}
+     */
+    public function searchCatalogDecks(
+        ?User $user,
+        string $query = '',
+        ?string $language = null,
+        ?string $cefrLevel = null,
+        string $sort = 'newest',
+    ): array {
+        $normalizedQuery = trim($query);
+
+        $trimmedLang = $language !== null ? trim($language) : '';
+        $normalizedLang = array_key_exists($trimmedLang, Deck::ALLOWED_LANGUAGES) ? $trimmedLang : null;
+
+        $trimmedLevel = $cefrLevel !== null ? strtoupper(trim($cefrLevel)) : '';
+        $normalizedLevel = in_array($trimmedLevel, Deck::ALLOWED_CEFR_LEVELS, true) ? $trimmedLevel : null;
+
+        $trimmedSort = trim($sort);
+        $normalizedSort = in_array($trimmedSort, self::ALLOWED_SORTS, true) ? $trimmedSort : 'newest';
+
+        $decks = $this->deckRepository->findCatalogFiltered(
+            $user,
+            $normalizedQuery,
+            $normalizedLang,
+            $normalizedLevel,
+            $normalizedSort,
+        );
 
         return [
             'decks' => $decks,
