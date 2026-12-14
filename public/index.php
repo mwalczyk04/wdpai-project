@@ -6,6 +6,7 @@ use App\Controller\DeckController;
 use App\Controller\DefaultController;
 use App\Controller\ForumController;
 use App\Controller\SecurityController;
+use App\Controller\UserApiController;
 use App\Database;
 use App\Repository\CardRepository;
 use App\Repository\DeckRepository;
@@ -93,6 +94,14 @@ $routing->registerControllerFactory(
         $csrfService,
     ),
 );
+$routing->registerControllerFactory(
+    UserApiController::class,
+    static fn (): UserApiController => new UserApiController(
+        new UserRepository($getConnection()),
+        $getAuthService(),
+        $csrfService,
+    ),
+);
 
 // TU BĘDZIEMY DEFINIOWAĆ WSZYSTKIE TRASY WYSTĘPUJĄCE W NASZYM PROJEKCIE
 $routing->get('/', DefaultController::class, 'index');
@@ -109,6 +118,9 @@ $routing->post('/login', SecurityController::class, 'login');
 $routing->get('/register', SecurityController::class, 'register');
 $routing->post('/register', SecurityController::class, 'register');
 $routing->post('/logout', SecurityController::class, 'logout');
+$routing->get('/api/users', UserApiController::class, 'index');
+$routing->patch('/api/users/{id}/block', UserApiController::class, 'block');
+$routing->delete('/api/users/{id}', UserApiController::class, 'delete');
 
 $routeFound = $routing->dispatch(
     $_SERVER['REQUEST_METHOD'],
@@ -116,6 +128,14 @@ $routeFound = $routing->dispatch(
 );
 
 if (!$routeFound) {
+    $requestPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+    if (str_starts_with($requestPath, '/api/')) {
+        http_response_code(404);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['error' => 'Nie znaleziono zasobu API.'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
     (new DefaultController(
         $createDeckService(),
         $getAuthService(),
