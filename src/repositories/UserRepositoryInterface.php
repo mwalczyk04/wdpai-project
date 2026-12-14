@@ -15,5 +15,12 @@ interface UserRepositoryInterface
 
     public function findByEmail(string $email): ?User;
 
+    /** @return list<User> */
+    public function findAll(): array;
+
     public function save(User $user): void;
+
+    public function setBlocked(int $id, bool $isBlocked): bool;
+
+    public function delete(int $id): bool;
 }

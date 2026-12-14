@@ -56,7 +56,18 @@ final class SecurityController extends AppController
             return;
         }
 
-        $user = $this->authService?->login($email, $password);
+        try {
+            $user = $this->authService?->login($email, $password);
+        } catch (ValidationException $exception) {
+            http_response_code(403);
+            $this->renderAuth('login', 'VocabHub — Logowanie', [
+                'csrfToken' => $this->csrfService?->getToken(self::LOGIN_CSRF_KEY) ?? '',
+                'old' => ['email' => $email],
+                'errors' => $exception->getErrors(),
+            ]);
+            return;
+        }
+
         if ($user === null) {
             http_response_code(422);
             $this->renderAuth('login', 'VocabHub — Logowanie', [

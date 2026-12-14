@@ -28,6 +28,7 @@ final class User
         private string $role = self::ROLE_USER,
         private ?DateTimeImmutable $createdAt = null,
         private ?DateTimeImmutable $updatedAt = null,
+        private bool $isBlocked = false,
     ) {
     }
 
@@ -64,6 +65,25 @@ final class User
     public function isAdmin(): bool
     {
         return $this->role === self::ROLE_ADMIN;
+    }
+
+    public function isBlocked(): bool
+    {
+        return $this->isBlocked;
+    }
+
+    /**
+     * @return array{id: int, name: string, email: string, role: string, isBlocked: bool}
+     */
+    public function toAdminArray(): array
+    {
+        return [
+            'id' => (int) $this->id,
+            'name' => $this->name,
+            'email' => $this->email,
+            'role' => $this->role,
+            'isBlocked' => $this->isBlocked,
+        ];
     }
 
     public function getInitials(): string

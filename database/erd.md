@@ -1,4 +1,4 @@
-# Model relacyjny i diagram ERD: VocabHub (Lab 9)
+# Model relacyjny i diagram ERD: VocabHub (Lab 11)
 
 ## 1. Model relacyjny: tabela `users`
 
@@ -11,6 +11,7 @@ Encja `users` przechowuje konta użytkowników i administratorów aplikacji Voca
 | `email` | `VARCHAR(255)` | `NOT NULL`, `UNIQUE (LOWER(email))` | Adres e-mail używany do logowania |
 | `password_hash` | `VARCHAR(255)` | `NOT NULL` | Skrót hasła utworzony przez `password_hash()` |
 | `role` | `VARCHAR(20)` | `NOT NULL DEFAULT 'USER'`, `CHECK (role IN ('USER', 'ADMIN'))` | Rola określająca uprawnienia w systemie |
+| `is_blocked` | `BOOLEAN` | `NOT NULL DEFAULT FALSE` | Flaga blokady logowania i aktywnej sesji konta |
 | `created_at` | `TIMESTAMPTZ` | `NOT NULL DEFAULT CURRENT_TIMESTAMP` | Moment utworzenia konta |
 | `updated_at` | `TIMESTAMPTZ` | `NOT NULL DEFAULT CURRENT_TIMESTAMP` | Moment ostatniej modyfikacji konta |
 
@@ -72,6 +73,7 @@ Encja `cards` przechowuje pojedynczą fiszkę należącą do konkretnej talii (`
 │ UQ  email          VARCHAR(255)  NOT NULL (LOWER UQ)   │
 │     password_hash  VARCHAR(255)  NOT NULL              │
 │     role           VARCHAR(20)   NOT NULL DEFAULT USER │
+│     is_blocked     BOOLEAN       NOT NULL DEFAULT FALSE│
 │     created_at     TIMESTAMPTZ   NOT NULL              │
 │     updated_at     TIMESTAMPTZ   NOT NULL              │
 └───────────────────────────┬────────────────────────────┘
@@ -119,6 +121,7 @@ erDiagram
         varchar_255 email "NOT NULL, UNIQUE (LOWER)"
         varchar_255 password_hash "NOT NULL"
         varchar_20 role "NOT NULL, DEFAULT 'USER', CHECK (USER|ADMIN)"
+        boolean is_blocked "NOT NULL, DEFAULT FALSE"
         timestamptz created_at "NOT NULL, DEFAULT CURRENT_TIMESTAMP"
         timestamptz updated_at "NOT NULL, DEFAULT CURRENT_TIMESTAMP"
     }

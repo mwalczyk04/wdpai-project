@@ -45,6 +45,15 @@ final class AuthService
             return null;
         }
 
+        if ($user->isBlocked()) {
+            $this->clearSessionUser();
+            if (session_status() === PHP_SESSION_ACTIVE && !headers_sent()) {
+                session_regenerate_id(true);
+            }
+            $this->setFlash('auth_notice', 'Twoje konto zostało zablokowane.');
+            return null;
+        }
+
         $this->cachedUser = $user;
 
         return $user;
@@ -65,6 +74,10 @@ final class AuthService
         $user = $this->userRepository->findByEmail($normalizedEmail);
         if ($user === null || !password_verify($password, $user->getPasswordHash())) {
             return null;
+        }
+
+        if ($user->isBlocked()) {
+            throw new ValidationException(['Konto jest zablokowane.']);
         }
 
         if (session_status() === PHP_SESSION_ACTIVE && !headers_sent()) {
@@ -173,6 +186,15 @@ final class AuthService
         }
 
         $_SESSION['_flash'][$key] = $message;
+    }
+
+    public function hasFlash(string $key): bool
+    {
+        return isset($_SESSION['_flash'])
+            && is_array($_SESSION['_flash'])
+            && isset($_SESSION['_flash'][$key])
+            && is_string($_SESSION['_flash'][$key])
+            && $_SESSION['_flash'][$key] !== '';
     }
 
     public function consumeFlash(string $key): ?string

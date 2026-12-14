@@ -48,7 +48,9 @@ abstract class AppController
             return null;
         }
 
-        $this->authService?->setFlash('auth_notice', $flashMessage);
+        if (!($this->authService?->hasFlash('auth_notice') ?? false)) {
+            $this->authService?->setFlash('auth_notice', $flashMessage);
+        }
         $this->redirect('/login');
     }
 
@@ -99,6 +101,32 @@ abstract class AppController
             'errorMessage' => $message,
             'hideHeader' => true,
         ]);
+    }
+
+    /**
+     * Sends a JSON response and terminates request execution.
+     *
+     * @param array<string, mixed> $payload
+     */
+    protected function json(array $payload, int $status = 200): never
+    {
+        http_response_code($status);
+        header('Content-Type: application/json; charset=utf-8');
+
+        echo json_encode(
+            $payload,
+            JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE,
+        );
+        exit;
+    }
+
+    /**
+     * Sends an empty 204 No Content response and terminates request execution.
+     */
+    protected function noContent(): never
+    {
+        http_response_code(204);
+        exit;
     }
 
     /**
