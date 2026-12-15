@@ -61,7 +61,7 @@ final class DeckController extends AppController
             'cards' => $deckData['cards'],
             'canManage' => $deck->canBeManagedBy($user),
             'styles' => ['/css/study.css'],
-            'scripts' => ['/js/study.js'],
+            'scripts' => ['/js/study.js', '/js/match-game.js'],
         ]);
     }
 

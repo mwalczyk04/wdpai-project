@@ -30,8 +30,68 @@
         return minutes + ':' + seconds;
     }
 
+    function initModeSwitcher() {
+        const studyArea = document.getElementById('study-area');
+        const flashcardPanel = document.getElementById('flashcard-mode-panel');
+        const matchSection = document.getElementById('match-game-section');
+        const progressEl = document.getElementById('study-progress');
+        const modeButtons = document.querySelectorAll('[data-mode-btn]');
+
+        if (!studyArea || !flashcardPanel || !matchSection || modeButtons.length === 0) {
+            return;
+        }
+
+        const setMode = (mode, updateUrl) => {
+            const normalized = mode === 'match' ? 'match' : 'flashcards';
+            studyArea.dataset.studyMode = normalized;
+            flashcardPanel.hidden = normalized !== 'flashcards';
+            matchSection.hidden = normalized !== 'match';
+
+            if (progressEl) {
+                progressEl.hidden = normalized === 'match';
+            }
+
+            for (const btn of modeButtons) {
+                const isCurrent = btn.dataset.modeBtn === normalized;
+                btn.classList.toggle('active', isCurrent);
+                btn.setAttribute('aria-pressed', String(isCurrent));
+            }
+
+            if (updateUrl && window.history && typeof window.history.replaceState === 'function') {
+                const url = new URL(window.location.href);
+                if (normalized === 'match') {
+                    url.searchParams.set('mode', 'match');
+                } else {
+                    url.searchParams.delete('mode');
+                }
+                window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+            }
+
+            studyArea.dispatchEvent(new CustomEvent('study:modechange', {
+                detail: { mode: normalized },
+            }));
+        };
+
+        for (const btn of modeButtons) {
+            btn.addEventListener('click', () => {
+                setMode(btn.dataset.modeBtn || 'flashcards', true);
+            });
+        }
+
+        studyArea.addEventListener('click', (event) => {
+            if (event.target.closest('[data-switch-to-flashcards]')) {
+                setMode('flashcards', true);
+            }
+        });
+
+        const params = new URLSearchParams(window.location.search);
+        const initialMode = params.get('mode') === 'match' ? 'match' : 'flashcards';
+        setMode(initialMode, false);
+    }
+
     function initFlashcardStudy() {
         const cards = parseCardsData();
+        const studyArea = document.getElementById('study-area');
         const flashcardEl = document.getElementById('study-flashcard');
         const ratingSectionEl = document.getElementById('rating-section');
         const ratingFormEl = document.getElementById('rating-form');
@@ -215,6 +275,10 @@
         }
 
         document.addEventListener('keydown', (event) => {
+            if (studyArea && studyArea.dataset.studyMode !== 'flashcards') {
+                return;
+            }
+
             if (sessionFinished || event.ctrlKey || event.metaKey || event.altKey) {
                 return;
             }
@@ -241,5 +305,6 @@
         restartSession();
     }
 
+    initModeSwitcher();
     initFlashcardStudy();
 })();
