@@ -3,7 +3,7 @@
         <nav class="breadcrumbs" aria-label="Ścieżka nawigacji">
             <a href="/forum">Forum</a> > <span>Język angielski</span> > <span>Gramatyka</span>
         </nav>
-        <a href="/decks" class="btn btn-outline" style="width: auto; font-size: 0.8125rem; padding: 0.35rem 0.75rem;">← Wróć do listy</a>
+        <a href="/decks" class="btn btn-outline btn-forum-sm">← Wróć do listy</a>
     </div>
 
     <article class="thread-card">
@@ -30,7 +30,7 @@
 
         <footer class="thread-actions">
             <button type="button" class="btn-upvote" aria-label="Zagłosuj na ten post">▲ 12</button>
-            <button type="button" class="btn btn-outline" style="width: auto; font-size: 0.8125rem; padding: 0.35rem 0.75rem;">Odpowiedz</button>
+            <button type="button" class="btn btn-outline btn-forum-sm">Odpowiedz</button>
         </footer>
     </article>
 
@@ -54,7 +54,7 @@
 
             <footer class="reply-footer">
                 <button type="button" class="btn-upvote" aria-label="Zagłosuj na tę odpowiedź">▲ 18</button>
-                <button type="button" class="btn btn-outline" style="width: auto; font-size: 0.75rem; padding: 0.25rem 0.5rem;">Odpowiedz</button>
+                <button type="button" class="btn btn-outline btn-forum-xs">Odpowiedz</button>
             </footer>
         </article>
 
@@ -75,7 +75,7 @@
 
             <footer class="reply-footer">
                 <button type="button" class="btn-upvote" aria-label="Zagłosuj na tę odpowiedź">▲ 5</button>
-                <button type="button" class="btn btn-outline" style="width: auto; font-size: 0.75rem; padding: 0.25rem 0.5rem;">Odpowiedz</button>
+                <button type="button" class="btn btn-outline btn-forum-xs">Odpowiedz</button>
             </footer>
         </article>
     </section>

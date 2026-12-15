@@ -6,7 +6,7 @@ $errors = is_array($errors ?? null) ? $errors : [];
     <div class="auth-shell">
         <header class="auth-topbar">
             <a href="/" class="logo">VocabHub</a>
-            <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Włącz ciemny motyw" aria-pressed="false" title="Zmień motyw">🌙</button>
+            <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Włącz ciemny motyw" aria-pressed="false" title="Zmień motyw"><i class="fa-regular fa-moon" aria-hidden="true"></i></button>
         </header>
 
         <section class="auth-card" aria-labelledby="register-heading">

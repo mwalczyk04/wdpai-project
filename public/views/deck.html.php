@@ -55,7 +55,7 @@ $cardsPayload = array_map(
                 <article id="study-flashcard" class="flashcard flashcard-interactive" aria-label="Fiszka">
                     <div class="flashcard-meta">
                         <span class="flashcard-category">
-                            <?= htmlspecialchars($deck->getLanguageCode(), ENT_QUOTES, 'UTF-8') ?> · Level <?= htmlspecialchars($deck->getCefrLevel(), ENT_QUOTES, 'UTF-8') ?>
+                            <?= htmlspecialchars($deck->getLanguageCode(), ENT_QUOTES, 'UTF-8') ?> · Poziom <?= htmlspecialchars($deck->getCefrLevel(), ENT_QUOTES, 'UTF-8') ?>
                         </span>
                         <span id="flashcard-side" class="flashcard-side-badge">Pojęcie</span>
                     </div>
@@ -112,7 +112,7 @@ $cardsPayload = array_map(
             <?php else: ?>
                 <article class="flashcard" aria-label="Informacje o talii">
                     <span class="flashcard-category">
-                        <?= htmlspecialchars($deck->getLanguageCode(), ENT_QUOTES, 'UTF-8') ?> · Level <?= htmlspecialchars($deck->getCefrLevel(), ENT_QUOTES, 'UTF-8') ?> · <?= htmlspecialchars($deck->getStatusLabel(), ENT_QUOTES, 'UTF-8') ?>
+                        <?= htmlspecialchars($deck->getLanguageCode(), ENT_QUOTES, 'UTF-8') ?> · Poziom <?= htmlspecialchars($deck->getCefrLevel(), ENT_QUOTES, 'UTF-8') ?> · <?= htmlspecialchars($deck->getStatusLabel(), ENT_QUOTES, 'UTF-8') ?>
                     </span>
 
                     <div class="flashcard-body">

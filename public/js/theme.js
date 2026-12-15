@@ -34,7 +34,10 @@ function syncThemeToggle() {
         isDark ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'
     );
     
-    themeToggle.textContent = isDark ? '☀️' : '🌙';
+    const icon = document.createElement('i');
+    icon.className = isDark ? 'fa-regular fa-sun' : 'fa-regular fa-moon';
+    icon.setAttribute('aria-hidden', 'true');
+    themeToggle.replaceChildren(icon);
 }
 
 function setTheme(theme, remember = true) {

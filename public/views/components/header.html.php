@@ -22,7 +22,7 @@ $logoutCsrfToken = (string) ($logoutCsrfToken ?? '');
         </nav>
         <div class="header-utils">
             <span>PL | EN</span>
-            <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Włącz ciemny motyw" aria-pressed="false" title="Zmień motyw">🌙</button>
+            <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Włącz ciemny motyw" aria-pressed="false" title="Zmień motyw"><i class="fa-regular fa-moon" aria-hidden="true"></i></button>
 
             <?php if ($isLoggedIn): ?>
                 <div class="user-menu-wrapper">

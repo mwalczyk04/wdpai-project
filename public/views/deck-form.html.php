@@ -32,7 +32,7 @@ if ($errors === []) {
         <div class="deck-create-header">
             <h1 class="page-title"><?= htmlspecialchars($formHeading, ENT_QUOTES, 'UTF-8') ?></h1>
             <div class="deck-create-actions">
-                <a href="<?= htmlspecialchars($cancelUrl, ENT_QUOTES, 'UTF-8') ?>" class="btn btn-outline" style="width: auto;">Anuluj</a>
+                <a href="<?= htmlspecialchars($cancelUrl, ENT_QUOTES, 'UTF-8') ?>" class="btn btn-outline btn-auto">Anuluj</a>
                 <button type="submit" class="btn btn-primary"><?= htmlspecialchars($submitLabel, ENT_QUOTES, 'UTF-8') ?></button>
             </div>
         </div>
@@ -116,9 +116,9 @@ if ($errors === []) {
             <div class="form-field">
                 <span class="field-label">Okładka talii</span>
                 <div class="upload-dropzone">
-                    <span class="upload-icon" aria-hidden="true">🖼️</span>
+                    <span class="upload-icon" aria-hidden="true"><i class="fa-regular fa-image"></i></span>
                     <p class="upload-text">Przeciągnij plik okładki (PNG, JPG do 2MB)</p>
-                    <button type="button" class="btn btn-outline" style="width: auto;">Wybierz plik</button>
+                    <button type="button" class="btn btn-outline btn-auto">Wybierz plik</button>
                 </div>
             </div>
         </section>

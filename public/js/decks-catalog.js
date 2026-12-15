@@ -56,7 +56,7 @@
 
         header.append(
             createBadge(String(deck.languageCode || '')),
-            createBadge('Level ' + String(deck.cefrLevel || '')),
+            createBadge('Poziom ' + String(deck.cefrLevel || '')),
             createBadge(String(deck.statusLabel || ''), statusClasses),
         );
 

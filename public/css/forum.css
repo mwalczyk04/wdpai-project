@@ -203,3 +203,15 @@
   display: flex;
   justify-content: flex-end;
 }
+
+.btn-forum-sm {
+  width: auto;
+  font-size: 0.8125rem;
+  padding: 0.35rem 0.75rem;
+}
+
+.btn-forum-xs {
+  width: auto;
+  font-size: 0.75rem;
+  padding: 0.25rem 0.5rem;
+}

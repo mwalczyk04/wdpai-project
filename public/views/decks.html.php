@@ -11,7 +11,7 @@ $errors = is_array($errors ?? null) ? $errors : [];
     <header class="page-header page-header-row">
         <div>
             <h1 class="page-title">Przeglądaj talie</h1>
-            <p class="page-subtitle">Odkrywaj kolekcje fiszek do nauki języków</p>
+            <p class="page-subtitle">Publiczne i własne talie fiszek</p>
         </div>
         <a href="/decks/create" class="btn btn-primary">+ Utwórz talię</a>
     </header>
@@ -78,8 +78,8 @@ $errors = is_array($errors ?? null) ? $errors : [];
     <div id="decks-results">
         <?php if ($decks === []): ?>
             <section class="card empty-state" aria-label="Brak talii">
-                <h2 class="card-title">Brak zapisanych talii w bazie</h2>
-                <p class="card-meta">Utwórz pierwszą talię fiszek, aby zapisać ją w PostgreSQL.</p>
+                <h2 class="card-title">Brak talii</h2>
+                <p class="card-meta">Utwórz pierwszą talię fiszek, aby zacząć naukę.</p>
                 <div>
                     <a href="/decks/create" class="btn btn-primary">+ Utwórz pierwszą talię</a>
                 </div>
@@ -102,7 +102,7 @@ $errors = is_array($errors ?? null) ? $errors : [];
                     <article class="card">
                         <header class="card-tags">
                             <span class="badge"><?= htmlspecialchars($deck->getLanguageCode(), ENT_QUOTES, 'UTF-8') ?></span>
-                            <span class="badge">Level <?= htmlspecialchars($deck->getCefrLevel(), ENT_QUOTES, 'UTF-8') ?></span>
+                            <span class="badge">Poziom <?= htmlspecialchars($deck->getCefrLevel(), ENT_QUOTES, 'UTF-8') ?></span>
                             <span class="badge badge-status <?= $statusClass ?>"><?= htmlspecialchars($deck->getStatusLabel(), ENT_QUOTES, 'UTF-8') ?></span>
                         </header>
                         <h2 class="card-title"><?= htmlspecialchars($deck->getTitle(), ENT_QUOTES, 'UTF-8') ?></h2>

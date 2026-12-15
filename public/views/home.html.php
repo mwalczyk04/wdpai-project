@@ -52,7 +52,7 @@ $minigameUrl = $minigameDeck instanceof Deck ? '/decks/' . (int) $minigameDeck->
     <?php else: ?>
         <section class="hero-card" aria-labelledby="welcome-heading">
             <span class="hero-tag">Nauka języków obcych</span>
-            <h1 id="welcome-heading" class="hero-title">Ucz się słownictwa skutecznie z VocabHub</h1>
+            <h1 id="welcome-heading" class="hero-title">Fiszki, powtórki i minigra słówkowa w jednym miejscu</h1>
             <p>Zaloguj się lub załóż darmowe konto, aby tworzyć własne talie fiszek i zapisywać postępy powtórek.</p>
             <div class="hero-actions">
                 <a href="/login" class="btn btn-primary">Zaloguj się</a>
@@ -65,9 +65,9 @@ $minigameUrl = $minigameDeck instanceof Deck ? '/decks/' . (int) $minigameDeck->
         <header class="section-header">
             <h2 id="decks-heading" class="section-title"><?= $isLoggedIn ? 'Twoje talie' : 'Polecane talie' ?></h2>
             <?php if ($isLoggedIn): ?>
-                <a href="/decks/create" class="btn btn-outline" style="width: auto;">+ Utwórz talię</a>
+                <a href="/decks/create" class="btn btn-outline btn-auto">+ Utwórz talię</a>
             <?php else: ?>
-                <a href="/decks" class="btn btn-outline" style="width: auto;">Przeglądaj wszystkie →</a>
+                <a href="/decks" class="btn btn-outline btn-auto">Przeglądaj wszystkie →</a>
             <?php endif; ?>
         </header>
 
@@ -97,7 +97,7 @@ $minigameUrl = $minigameDeck instanceof Deck ? '/decks/' . (int) $minigameDeck->
                     <article class="card">
                         <header class="card-tags">
                             <span class="badge"><?= htmlspecialchars($deck->getLanguageCode(), ENT_QUOTES, 'UTF-8') ?></span>
-                            <span class="badge">Level <?= htmlspecialchars($deck->getCefrLevel(), ENT_QUOTES, 'UTF-8') ?></span>
+                            <span class="badge">Poziom <?= htmlspecialchars($deck->getCefrLevel(), ENT_QUOTES, 'UTF-8') ?></span>
                             <div class="card-tag-actions">
                                 <span class="badge <?= $statusClass ?>"><?= htmlspecialchars($deck->getStatusLabel(), ENT_QUOTES, 'UTF-8') ?></span>
                                 <?php if ($isLoggedIn && $deck->canBeManagedBy($user)): ?>
@@ -138,7 +138,7 @@ $minigameUrl = $minigameDeck instanceof Deck ? '/decks/' . (int) $minigameDeck->
             <ul class="forum-preview-list">
                 <li>
                     <a href="/forum" class="forum-link">Kiedy używać "make", a kiedy "do"?</a>
-                    <small style="color: var(--color-muted);">8 odpowiedzi · 2 godz. temu</small>
+                    <small class="forum-preview-meta">8 odpowiedzi · 2 godz. temu</small>
                 </li>
             </ul>
         </section>

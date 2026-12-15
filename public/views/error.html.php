@@ -44,7 +44,7 @@
     <div class="error-actions">
         <a href="/" class="btn btn-primary">Wróć do strony głównej</a>
         <?php if ((int) ($errorCode ?? 404) === 401): ?>
-            <a href="/login" class="btn btn-outline" style="width: auto;">Zaloguj się</a>
+            <a href="/login" class="btn btn-outline btn-auto">Zaloguj się</a>
         <?php endif; ?>
     </div>
 </main>
