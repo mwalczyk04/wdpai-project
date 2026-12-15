@@ -22,7 +22,23 @@ if ($primaryDeck === null && isset($recentDecks[0]) && $recentDecks[0] instanceo
 
 $primaryStudyUrl = $primaryDeck instanceof Deck ? '/decks/' . (int) $primaryDeck->getId() : '/decks/create';
 $primaryStudyLabel = $primaryDeck instanceof Deck ? 'Rozpocznij powtórkę →' : 'Utwórz pierwszą talię →';
-$minigameUrl = $primaryDeck instanceof Deck ? '/decks/' . (int) $primaryDeck->getId() : '/decks';
+
+$minigameDeck = null;
+foreach ($recentDecks as $candidate) {
+    if ($candidate instanceof Deck && $candidate->getStatus() === 'published' && (int) ($cardCounts[(int) $candidate->getId()] ?? 0) >= 2) {
+        $minigameDeck = $candidate;
+        break;
+    }
+}
+if ($minigameDeck === null) {
+    foreach ($recentDecks as $candidate) {
+        if ($candidate instanceof Deck && (int) ($cardCounts[(int) $candidate->getId()] ?? 0) >= 2) {
+            $minigameDeck = $candidate;
+            break;
+        }
+    }
+}
+$minigameUrl = $minigameDeck instanceof Deck ? '/decks/' . (int) $minigameDeck->getId() . '?mode=match' : '/decks';
 ?>
 <main class="container main-content">
     <?php if ($isLoggedIn): ?>
