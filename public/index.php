@@ -12,11 +12,14 @@ use App\Controller\UserApiController;
 use App\Database;
 use App\Repository\CardRepository;
 use App\Repository\DeckRepository;
+use App\Repository\ForumReplyRepository;
+use App\Repository\ForumThreadRepository;
 use App\Repository\UserRepository;
 use App\Routing;
 use App\Service\AuthService;
 use App\Service\CsrfService;
 use App\Service\DeckService;
+use App\Service\ForumService;
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
 
@@ -65,11 +68,22 @@ $createDeckService = static function () use ($getConnection): DeckService {
     );
 };
 
+$createForumService = static function () use ($getConnection): ForumService {
+    $connection = $getConnection();
+
+    return new ForumService(
+        $connection,
+        new ForumThreadRepository($connection),
+        new ForumReplyRepository($connection),
+    );
+};
+
 $routing = new Routing();
 $routing->registerControllerFactory(
     DefaultController::class,
     static fn (): DefaultController => new DefaultController(
         $createDeckService(),
+        $createForumService(),
         $getAuthService(),
         $csrfService,
     ),
@@ -93,6 +107,7 @@ $routing->registerControllerFactory(
 $routing->registerControllerFactory(
     ForumController::class,
     static fn (): ForumController => new ForumController(
+        $createForumService(),
         $getAuthService(),
         $csrfService,
     ),
@@ -130,6 +145,12 @@ $routing->get('/decks/{id}/edit', DeckController::class, 'edit');
 $routing->post('/decks/{id}/edit', DeckController::class, 'edit');
 $routing->post('/decks/{id}/delete', DeckController::class, 'delete');
 $routing->get('/forum', ForumController::class, 'index');
+$routing->get('/forum/create', ForumController::class, 'create');
+$routing->post('/forum/create', ForumController::class, 'create');
+$routing->get('/forum/{id}', ForumController::class, 'show');
+$routing->get('/forum/{id}/edit', ForumController::class, 'edit');
+$routing->post('/forum/{id}/edit', ForumController::class, 'edit');
+$routing->post('/forum/{id}/delete', ForumController::class, 'delete');
 $routing->get('/login', SecurityController::class, 'login');
 $routing->post('/login', SecurityController::class, 'login');
 $routing->get('/register', SecurityController::class, 'register');
@@ -157,6 +178,7 @@ if (!$routeFound) {
 
     (new DefaultController(
         $createDeckService(),
+        $createForumService(),
         $getAuthService(),
         $csrfService,
     ))->notFound();

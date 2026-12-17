@@ -2,10 +2,12 @@
 
 use App\Model\Card;
 use App\Model\Deck;
+use App\Model\ForumThread;
 use App\Model\User;
 
 $recentDecks = is_array($recentDecks ?? null) ? $recentDecks : [];
 $cardCounts = is_array($cardCounts ?? null) ? $cardCounts : [];
+$recentThreads = is_array($recentThreads ?? null) ? $recentThreads : [];
 $user = ($currentUser ?? null) instanceof User ? $currentUser : null;
 $isLoggedIn = $user !== null;
 
@@ -135,12 +137,25 @@ $minigameUrl = $minigameDeck instanceof Deck ? '/decks/' . (int) $minigameDeck->
 
         <section class="card" aria-labelledby="forum-heading">
             <h2 id="forum-heading" class="card-title">Aktywność na forum</h2>
-            <ul class="forum-preview-list">
-                <li>
-                    <a href="/forum" class="forum-link">Kiedy używać "make", a kiedy "do"?</a>
-                    <small class="forum-preview-meta">8 odpowiedzi · 2 godz. temu</small>
-                </li>
-            </ul>
+            <?php if ($recentThreads === []): ?>
+                <p class="card-meta">Brak wątków na forum.</p>
+                <div>
+                    <a href="/forum" class="btn btn-outline btn-auto">Przejdź do forum →</a>
+                </div>
+            <?php else: ?>
+                <ul class="forum-preview-list">
+                    <?php foreach ($recentThreads as $thread): ?>
+                        <?php /** @var ForumThread $thread */ ?>
+                        <li>
+                            <a href="/forum/<?= (int) $thread->getId() ?>" class="forum-link"><?= htmlspecialchars($thread->getTitle(), ENT_QUOTES, 'UTF-8') ?></a>
+                            <small class="forum-preview-meta">
+                                <?= htmlspecialchars(ForumThread::formatReplyCount($thread->getRepliesCount()), ENT_QUOTES, 'UTF-8') ?> ·
+                                <?= htmlspecialchars(ForumThread::formatRelativeTime($thread->getCreatedAt()), ENT_QUOTES, 'UTF-8') ?>
+                            </small>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
         </section>
     </div>
 </main>

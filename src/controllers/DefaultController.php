@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Service\AuthService;
 use App\Service\CsrfService;
 use App\Service\DeckService;
+use App\Service\ForumService;
 
 /**
  * Handles the home dashboard and fallback 404 view.
@@ -15,6 +16,7 @@ final class DefaultController extends AppController
 {
     public function __construct(
         private DeckService $deckService,
+        private ForumService $forumService,
         AuthService $authService,
         CsrfService $csrfService,
     ) {
@@ -30,6 +32,7 @@ final class DefaultController extends AppController
             'pageTitle' => 'VocabHub — Pulpit',
             'recentDecks' => $dashboardData['decks'],
             'cardCounts' => $dashboardData['cardCounts'],
+            'recentThreads' => $this->forumService->getRecentThreads(3),
         ]);
     }
 
