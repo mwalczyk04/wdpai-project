@@ -1,4 +1,4 @@
-# Model relacyjny i diagram ERD: VocabHub (Lab 11)
+# Model relacyjny i diagram ERD: VocabHub (Forum)
 
 ## 1. Model relacyjny: tabela `users`
 
@@ -60,7 +60,49 @@ Encja `cards` przechowuje pojedynczą fiszkę należącą do konkretnej talii (`
 - Klucz główny `id` tworzy indeks automatycznie.
 - `cards_deck_id_created_at_idx` (`deck_id, created_at ASC, id ASC`): wiodąca kolumna `deck_id` obsługuje wyszukiwanie i grupowanie po talii, a `created_at ASC, id ASC` zapewnia deterministyczną kolejność fiszek.
 
-## 4. Diagram ERD (Lab 9: `users` 1:N `decks` 1:N `cards`)
+## 4. Model relacyjny: moduł forum (`forum_threads`, `forum_replies`, `forum_thread_votes`, `forum_reply_votes`)
+
+### Tabela `forum_threads` (`1:N` z `users`)
+
+| Atrybut | Typ PostgreSQL | Reguła / Ograniczenie | Znaczenie |
+| --- | --- | --- | --- |
+| `id` | `BIGINT` | `GENERATED ALWAYS AS IDENTITY PRIMARY KEY` | Unikalny identyfikator wątku |
+| `user_id` | `BIGINT` | `NOT NULL`, `FOREIGN KEY REFERENCES users(id) ON DELETE CASCADE` | Autor wątku |
+| `title` | `VARCHAR(180)` | `NOT NULL`, `CHECK (btrim(title) <> '')` | Tytuł wątku dyskusyjnego |
+| `body` | `TEXT` | `NOT NULL`, `CHECK (btrim(body) <> '')` | Treść pytania lub dyskusji |
+| `language` | `VARCHAR(10)` | `NOT NULL DEFAULT 'general'`, `CHECK (language IN ('general', 'en', 'es', 'de', 'it', 'fr'))` | Język, którego dotyczy wątek |
+| `category` | `VARCHAR(20)` | `NOT NULL DEFAULT 'general'`, `CHECK (category IN ('grammar', 'vocabulary', 'pronunciation', 'resources', 'general'))` | Kategoria dyskusji |
+| `is_pinned` | `BOOLEAN` | `NOT NULL DEFAULT FALSE` | Wyróżnienie i przypięcie wątku na górze listy |
+| `is_locked` | `BOOLEAN` | `NOT NULL DEFAULT FALSE` | Blokada dodawania nowych odpowiedzi dla `USER` |
+| `created_at` | `TIMESTAMPTZ` | `NOT NULL DEFAULT CURRENT_TIMESTAMP` | Moment utworzenia wątku |
+| `updated_at` | `TIMESTAMPTZ` | `NOT NULL DEFAULT CURRENT_TIMESTAMP` | Moment ostatniej edycji wątku |
+
+Indeksy `forum_threads`:
+- `forum_threads_pinned_created_idx` (`is_pinned DESC, created_at DESC, id DESC`): sortowanie przypiętych i najnowszych wątków.
+- `forum_threads_lang_cat_idx` (`language, category`): filtrowanie po języku i kategorii.
+- `forum_threads_user_id_idx` (`user_id`): wyszukiwanie wątków autora i kaskadowe usuwanie.
+
+### Tabela `forum_replies` (`1:N` z `forum_threads` i `users`)
+
+| Atrybut | Typ PostgreSQL | Reguła / Ograniczenie | Znaczenie |
+| --- | --- | --- | --- |
+| `id` | `BIGINT` | `GENERATED ALWAYS AS IDENTITY PRIMARY KEY` | Unikalny identyfikator odpowiedzi |
+| `thread_id` | `BIGINT` | `NOT NULL`, `FOREIGN KEY REFERENCES forum_threads(id) ON DELETE CASCADE` | Wątek nadrzędny |
+| `user_id` | `BIGINT` | `NOT NULL`, `FOREIGN KEY REFERENCES users(id) ON DELETE CASCADE` | Autor odpowiedzi |
+| `body` | `TEXT` | `NOT NULL`, `CHECK (btrim(body) <> '')` | Treść odpowiedzi |
+| `created_at` | `TIMESTAMPTZ` | `NOT NULL DEFAULT CURRENT_TIMESTAMP` | Moment utworzenia odpowiedzi |
+| `updated_at` | `TIMESTAMPTZ` | `NOT NULL DEFAULT CURRENT_TIMESTAMP` | Moment ostatniej edycji odpowiedzi |
+
+Indeksy `forum_replies`:
+- `forum_replies_thread_created_idx` (`thread_id, created_at ASC, id ASC`): chronologiczne ładowanie odpowiedzi wątku.
+- `forum_replies_user_id_idx` (`user_id`): wyszukiwanie odpowiedzi autora.
+
+### Tabele głosów: `forum_thread_votes` oraz `forum_reply_votes` (`N:M`)
+
+- `forum_thread_votes`: `thread_id` (`FK -> forum_threads ON DELETE CASCADE`), `user_id` (`FK -> users ON DELETE CASCADE`), `created_at`, klucz główny `PRIMARY KEY (thread_id, user_id)` gwarantuje maksymalnie 1 głos użytkownika na wątek.
+- `forum_reply_votes`: `reply_id` (`FK -> forum_replies ON DELETE CASCADE`), `user_id` (`FK -> users ON DELETE CASCADE`), `created_at`, klucz główny `PRIMARY KEY (reply_id, user_id)` gwarantuje maksymalnie 1 głos użytkownika na odpowiedź.
+
+## 5. Diagram ERD (`users`, `decks`, `cards`, `forum_*`)
 
 ### Wersja ASCII
 
@@ -76,37 +118,35 @@ Encja `cards` przechowuje pojedynczą fiszkę należącą do konkretnej talii (`
 │     is_blocked     BOOLEAN       NOT NULL DEFAULT FALSE│
 │     created_at     TIMESTAMPTZ   NOT NULL              │
 │     updated_at     TIMESTAMPTZ   NOT NULL              │
-└───────────────────────────┬────────────────────────────┘
-                            │ 1
-                            │
-                            │ N (ON DELETE CASCADE)
-┌───────────────────────────▼────────────────────────────┐
-│                         DECKS                          │
-├────────────────────────────────────────────────────────┤
-│ PK  id           BIGINT        NOT NULL (IDENTITY)     │
-│ FK  user_id      BIGINT        NOT NULL                │
-│     title        VARCHAR(150)  NOT NULL                │
-│     description  TEXT          NULL                    │
-│     language     VARCHAR(10)   NOT NULL CHECK          │
-│     cefr_level   VARCHAR(2)    NOT NULL DEFAULT 'A1'   │
-│     status       VARCHAR(20)   NOT NULL DEFAULT 'pub.' │
-│     created_at   TIMESTAMPTZ   NOT NULL                │
-│     updated_at   TIMESTAMPTZ   NOT NULL                │
-└───────────────────────────┬────────────────────────────┘
-                            │ 1
-                            │
-                            │ N (ON DELETE CASCADE)
-┌───────────────────────────▼────────────────────────────┐
-│                         CARDS                          │
-├────────────────────────────────────────────────────────┤
-│ PK  id           BIGINT        NOT NULL (IDENTITY)     │
-│ FK  deck_id      BIGINT        NOT NULL                │
-│     front        VARCHAR(200)  NOT NULL CHECK          │
-│     back         VARCHAR(200)  NOT NULL CHECK          │
-│     example      TEXT          NULL                    │
-│     created_at   TIMESTAMPTZ   NOT NULL                │
-│     updated_at   TIMESTAMPTZ   NOT NULL                │
-└────────────────────────────────────────────────────────┘
+└──────────┬──────────────────────────────┬──────────────┘
+           │ 1                            │ 1
+           │ N (CASCADE)                  │ N (CASCADE)
+┌──────────▼───────────────┐    ┌─────────▼────────────────────────┐
+│          DECKS           │    │          FORUM_THREADS           │
+├──────────────────────────┤    ├──────────────────────────────────┤
+│ PK id         BIGINT     │    │ PK id         BIGINT             │
+│ FK user_id    BIGINT     │    │ FK user_id    BIGINT             │
+│    title      VARCHAR    │    │    title      VARCHAR(180)       │
+│    status     VARCHAR    │    │    body       TEXT               │
+│    language   VARCHAR    │    │    language   VARCHAR(10)        │
+│    cefr_level VARCHAR(2) │    │    category   VARCHAR(20)        │
+└──────────┬───────────────┘    │    is_pinned  BOOLEAN            │
+           │ 1                  │    is_locked  BOOLEAN            │
+           │ N (CASCADE)        └─────────┬────────────────────────┘
+┌──────────▼───────────────┐              │ 1
+│          CARDS           │              │ N (CASCADE)
+├──────────────────────────┤    ┌─────────▼────────────────────────┐
+│ PK id         BIGINT     │    │          FORUM_REPLIES           │
+│ FK deck_id    BIGINT     │    ├──────────────────────────────────┤
+│    front      VARCHAR    │    │ PK id         BIGINT             │
+│    back       VARCHAR    │    │ FK thread_id  BIGINT             │
+│    example    TEXT       │    │ FK user_id    BIGINT             │
+└──────────────────────────┘    │    body       TEXT               │
+                                └──────────────────────────────────┘
+
+Głosy N:M (PRIMARY KEY na parze ID):
+- FORUM_THREAD_VOTES (PK/FK thread_id, PK/FK user_id, created_at)
+- FORUM_REPLY_VOTES  (PK/FK reply_id,  PK/FK user_id, created_at)
 ```
 
 ### Wersja Mermaid
@@ -115,6 +155,13 @@ Encja `cards` przechowuje pojedynczą fiszkę należącą do konkretnej talii (`
 erDiagram
     USERS ||--o{ DECKS : owns
     DECKS ||--o{ CARDS : contains
+    USERS ||--o{ FORUM_THREADS : authors
+    USERS ||--o{ FORUM_REPLIES : writes
+    FORUM_THREADS ||--o{ FORUM_REPLIES : has
+    FORUM_THREADS ||--o{ FORUM_THREAD_VOTES : receives
+    USERS ||--o{ FORUM_THREAD_VOTES : casts
+    FORUM_REPLIES ||--o{ FORUM_REPLY_VOTES : receives
+    USERS ||--o{ FORUM_REPLY_VOTES : casts
     USERS {
         bigint id PK "GENERATED ALWAYS AS IDENTITY"
         varchar_100 name "NOT NULL, CHECK (not blank)"
@@ -145,9 +192,38 @@ erDiagram
         timestamptz created_at "NOT NULL, DEFAULT CURRENT_TIMESTAMP"
         timestamptz updated_at "NOT NULL, DEFAULT CURRENT_TIMESTAMP"
     }
+    FORUM_THREADS {
+        bigint id PK "GENERATED ALWAYS AS IDENTITY"
+        bigint user_id FK "NOT NULL, REFERENCES users(id) ON DELETE CASCADE"
+        varchar_180 title "NOT NULL, CHECK (not blank)"
+        text body "NOT NULL, CHECK (not blank)"
+        varchar_10 language "NOT NULL, DEFAULT 'general'"
+        varchar_20 category "NOT NULL, DEFAULT 'general'"
+        boolean is_pinned "NOT NULL, DEFAULT FALSE"
+        boolean is_locked "NOT NULL, DEFAULT FALSE"
+        timestamptz created_at "NOT NULL, DEFAULT CURRENT_TIMESTAMP"
+        timestamptz updated_at "NOT NULL, DEFAULT CURRENT_TIMESTAMP"
+    }
+    FORUM_REPLIES {
+        bigint id PK "GENERATED ALWAYS AS IDENTITY"
+        bigint thread_id FK "NOT NULL, REFERENCES forum_threads(id) ON DELETE CASCADE"
+        bigint user_id FK "NOT NULL, REFERENCES users(id) ON DELETE CASCADE"
+        text body "NOT NULL, CHECK (not blank)"
+        timestamptz created_at "NOT NULL, DEFAULT CURRENT_TIMESTAMP"
+        timestamptz updated_at "NOT NULL, DEFAULT CURRENT_TIMESTAMP"
+    }
+    FORUM_THREAD_VOTES {
+        bigint thread_id PK "FK -> forum_threads(id) ON DELETE CASCADE"
+        bigint user_id PK "FK -> users(id) ON DELETE CASCADE"
+        timestamptz created_at "NOT NULL, DEFAULT CURRENT_TIMESTAMP"
+    }
+    FORUM_REPLY_VOTES {
+        bigint reply_id PK "FK -> forum_replies(id) ON DELETE CASCADE"
+        bigint user_id PK "FK -> users(id) ON DELETE CASCADE"
+        timestamptz created_at "NOT NULL, DEFAULT CURRENT_TIMESTAMP"
+    }
 ```
 
-## 5. Kierunek dalszej rozbudowy
+## 6. Kierunek dalszej rozbudowy
 
 - **`users` / `cards` → `card_progress` (`1:N`):** na etapie powtórek interwałowych SRS dojdzie tabela harmonogramu powtórek dla pary użytkownik–fiszka.
-- **`users` → `forum_threads` / `forum_posts` (`1:N`):** na etapie forum społecznościowego dojdą tabele wątków, odpowiedzi i głosów powiązane z kontem autora.
