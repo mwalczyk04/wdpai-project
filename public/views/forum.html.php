@@ -17,10 +17,15 @@ $moderateCsrfToken = (string) ($moderateCsrfToken ?? '');
 $replyCreateCsrfToken = (string) ($replyCreateCsrfToken ?? '');
 $replyEditCsrfToken = (string) ($replyEditCsrfToken ?? '');
 $replyDeleteCsrfToken = (string) ($replyDeleteCsrfToken ?? '');
+$voteCsrfToken = (string) ($voteCsrfToken ?? '');
 $replyError = is_string($replyError ?? null) && $replyError !== '' ? $replyError : null;
 $replyDraft = (string) ($replyDraft ?? '');
 ?>
-<main class="container main-content">
+<main
+    class="container main-content"
+    data-forum-thread
+    data-vote-csrf-token="<?= htmlspecialchars($voteCsrfToken, ENT_QUOTES, 'UTF-8') ?>"
+>
     <div class="forum-nav-bar">
         <nav class="breadcrumbs" aria-label="Ścieżka nawigacji">
             <a href="/forum">Forum</a>
@@ -31,6 +36,8 @@ $replyDraft = (string) ($replyDraft ?? '');
         </nav>
         <a href="/forum" class="btn btn-outline btn-forum-sm">← Wróć do forum</a>
     </div>
+
+    <p id="forum-vote-status" class="forum-vote-status" role="status" aria-live="polite" hidden></p>
 
     <article class="thread-card">
         <div class="thread-card-top">
@@ -75,8 +82,10 @@ $replyDraft = (string) ($replyDraft ?? '');
             <button
                 type="button"
                 class="btn-upvote<?= $thread->hasViewerVoted() ? ' is-voted' : '' ?>"
-                aria-label="Liczba głosów na wątek: <?= $thread->getVotesCount() ?>"
-                disabled
+                data-vote-endpoint="/api/forum/threads/<?= $threadId ?>/vote"
+                data-vote-label="wątek"
+                aria-pressed="<?= $thread->hasViewerVoted() ? 'true' : 'false' ?>"
+                aria-label="Zagłosuj na wątek (głosów: <?= $thread->getVotesCount() ?>)"
             >▲ <?= $thread->getVotesCount() ?></button>
 
             <?php if ($isAdmin || $canManage): ?>
@@ -181,8 +190,10 @@ $replyDraft = (string) ($replyDraft ?? '');
                         <button
                             type="button"
                             class="btn-upvote<?= $reply->hasViewerVoted() ? ' is-voted' : '' ?>"
-                            aria-label="Liczba głosów na odpowiedź: <?= $reply->getVotesCount() ?>"
-                            disabled
+                            data-vote-endpoint="/api/forum/replies/<?= $replyId ?>/vote"
+                            data-vote-label="odpowiedź"
+                            aria-pressed="<?= $reply->hasViewerVoted() ? 'true' : 'false' ?>"
+                            aria-label="Zagłosuj na odpowiedź (głosów: <?= $reply->getVotesCount() ?>)"
                         >▲ <?= $reply->getVotesCount() ?></button>
 
                         <?php if ($canReply || $replyCanManage): ?>

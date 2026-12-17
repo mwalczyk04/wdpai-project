@@ -6,6 +6,7 @@ use App\Controller\AdminController;
 use App\Controller\DeckApiController;
 use App\Controller\DeckController;
 use App\Controller\DefaultController;
+use App\Controller\ForumApiController;
 use App\Controller\ForumController;
 use App\Controller\SecurityController;
 use App\Controller\UserApiController;
@@ -113,6 +114,14 @@ $routing->registerControllerFactory(
     ),
 );
 $routing->registerControllerFactory(
+    ForumApiController::class,
+    static fn (): ForumApiController => new ForumApiController(
+        $createForumService(),
+        $getAuthService(),
+        $csrfService,
+    ),
+);
+$routing->registerControllerFactory(
     SecurityController::class,
     static fn (): SecurityController => new SecurityController(
         $getAuthService(),
@@ -163,6 +172,8 @@ $routing->post('/register', SecurityController::class, 'register');
 $routing->post('/logout', SecurityController::class, 'logout');
 $routing->get('/admin/users', AdminController::class, 'users');
 $routing->get('/api/decks', DeckApiController::class, 'index');
+$routing->post('/api/forum/threads/{id}/vote', ForumApiController::class, 'voteThread');
+$routing->post('/api/forum/replies/{id}/vote', ForumApiController::class, 'voteReply');
 $routing->get('/api/users', UserApiController::class, 'index');
 $routing->patch('/api/users/{id}/block', UserApiController::class, 'block');
 $routing->delete('/api/users/{id}', UserApiController::class, 'delete');

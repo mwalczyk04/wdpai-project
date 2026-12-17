@@ -566,6 +566,9 @@ final class ForumController extends AppController
             'replyDeleteCsrfToken' => $currentUser !== null
                 ? ($this->csrfService?->getToken(self::REPLY_DELETE_CSRF_KEY) ?? '')
                 : '',
+            'voteCsrfToken' => $currentUser !== null
+                ? ($this->csrfService?->getToken(ForumApiController::FORUM_VOTE_CSRF_KEY) ?? '')
+                : '',
             'replyError' => $replyError,
             'replyDraft' => $replyDraft,
         ]);

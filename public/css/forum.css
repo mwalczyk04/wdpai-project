@@ -342,8 +342,21 @@
 }
 
 .btn-upvote:disabled {
-  opacity: 0.85;
-  cursor: default;
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.forum-vote-status[hidden] {
+  display: none !important;
+}
+
+.forum-vote-status {
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+
+.forum-vote-status.is-error {
+  color: #ef4444;
 }
 
 .btn-danger-outline {
