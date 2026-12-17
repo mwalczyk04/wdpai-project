@@ -92,7 +92,11 @@ $deleteCsrfToken = (string) ($deleteCsrfToken ?? '');
 
     <?php if ($deleteAction !== null): ?>
         <div class="forum-delete-bar">
-            <form method="post" action="<?= htmlspecialchars($deleteAction, ENT_QUOTES, 'UTF-8') ?>">
+            <form
+                method="post"
+                action="<?= htmlspecialchars($deleteAction, ENT_QUOTES, 'UTF-8') ?>"
+                data-confirm="Czy na pewno chcesz usunąć ten wątek wraz ze wszystkimi odpowiedziami?"
+            >
                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($deleteCsrfToken, ENT_QUOTES, 'UTF-8') ?>">
                 <button type="submit" class="btn btn-danger-outline">Usuń wątek</button>
             </form>

@@ -6,7 +6,9 @@ namespace App\Controller;
 
 use App\Dto\ForumThreadDTO;
 use App\Exception\ValidationException;
+use App\Model\ForumReply;
 use App\Model\ForumThread;
+use App\Model\User;
 use App\Service\AuthService;
 use App\Service\CsrfService;
 use App\Service\ForumService;
@@ -20,6 +22,10 @@ final class ForumController extends AppController
     private const string CREATE_CSRF_KEY = 'forum_thread_create';
     private const string EDIT_CSRF_KEY = 'forum_thread_edit';
     private const string DELETE_CSRF_KEY = 'forum_thread_delete';
+    private const string MODERATE_CSRF_KEY = 'forum_thread_moderate';
+    private const string REPLY_CREATE_CSRF_KEY = 'forum_reply_create';
+    private const string REPLY_EDIT_CSRF_KEY = 'forum_reply_edit';
+    private const string REPLY_DELETE_CSRF_KEY = 'forum_reply_delete';
 
     public function __construct(
         private ForumService $forumService,
@@ -72,19 +78,7 @@ final class ForumController extends AppController
             return;
         }
 
-        $thread = $data['thread'];
-        $canManage = $thread->canBeManagedBy($currentUser);
-
-        $this->render('forum', [
-            'pageTitle' => $thread->getTitle() . ' — Forum',
-            'styles' => ['/css/forum.css'],
-            'thread' => $thread,
-            'replies' => $data['replies'],
-            'canManage' => $canManage,
-            'deleteCsrfToken' => $canManage
-                ? ($this->csrfService?->getToken(self::DELETE_CSRF_KEY) ?? '')
-                : '',
-        ]);
+        $this->renderThreadView($data['thread'], $data['replies'], $currentUser);
     }
 
     public function create(): void
@@ -236,6 +230,201 @@ final class ForumController extends AppController
         $this->redirect('/forum');
     }
 
+    public function togglePin(int $id): void
+    {
+        $user = $this->requireAuthenticatedUser();
+        if ($user === null) {
+            return;
+        }
+
+        if (!$user->isAdmin()) {
+            $this->renderForbidden('Tylko administrator może przypinać wątki.');
+            return;
+        }
+
+        if (!$this->hasValidCsrf(self::MODERATE_CSRF_KEY)) {
+            $this->renderForbidden('Nieprawidłowy lub wygasły token bezpieczeństwa (CSRF).');
+            return;
+        }
+
+        if ($this->forumService->togglePin($id) === null) {
+            $this->renderNotFound();
+            return;
+        }
+
+        $this->redirect('/forum/' . $id);
+    }
+
+    public function toggleLock(int $id): void
+    {
+        $user = $this->requireAuthenticatedUser();
+        if ($user === null) {
+            return;
+        }
+
+        if (!$user->isAdmin()) {
+            $this->renderForbidden('Tylko administrator może zamykać lub otwierać wątki.');
+            return;
+        }
+
+        if (!$this->hasValidCsrf(self::MODERATE_CSRF_KEY)) {
+            $this->renderForbidden('Nieprawidłowy lub wygasły token bezpieczeństwa (CSRF).');
+            return;
+        }
+
+        if ($this->forumService->toggleLock($id) === null) {
+            $this->renderNotFound();
+            return;
+        }
+
+        $this->redirect('/forum/' . $id);
+    }
+
+    public function storeReply(int $id): void
+    {
+        $user = $this->requireAuthenticatedUser();
+        if ($user === null) {
+            return;
+        }
+
+        if (!$this->hasValidCsrf(self::REPLY_CREATE_CSRF_KEY)) {
+            $this->renderForbidden('Nieprawidłowy lub wygasły token bezpieczeństwa (CSRF).');
+            return;
+        }
+
+        $data = $this->forumService->getThreadWithReplies($id, $user);
+        if ($data === null) {
+            $this->renderNotFound();
+            return;
+        }
+
+        $thread = $data['thread'];
+        if (!$thread->canReceiveRepliesFrom($user)) {
+            $this->renderForbidden('Ten wątek jest zamknięty. Nie można dodawać nowych odpowiedzi.');
+            return;
+        }
+
+        $body = (string) ($_POST['body'] ?? '');
+
+        try {
+            $reply = $this->forumService->createReply($id, $body, $user);
+        } catch (ValidationException $exception) {
+            http_response_code(422);
+            $this->renderThreadView(
+                $thread,
+                $data['replies'],
+                $user,
+                implode(' ', $exception->getErrors()),
+                $body,
+            );
+            return;
+        } catch (PDOException $exception) {
+            error_log('Forum reply create error: ' . $exception->getMessage());
+            $this->renderErrorPage(500, 'Błąd serwera', 'Nie udało się zapisać odpowiedzi w bazie danych.');
+            return;
+        }
+
+        if ($reply === null) {
+            $this->renderNotFound();
+            return;
+        }
+
+        $this->redirect('/forum/' . $id . '#reply-' . (int) $reply->getId());
+    }
+
+    public function updateReply(int $id): void
+    {
+        $user = $this->requireAuthenticatedUser();
+        if ($user === null) {
+            return;
+        }
+
+        if (!$this->hasValidCsrf(self::REPLY_EDIT_CSRF_KEY)) {
+            $this->renderForbidden('Nieprawidłowy lub wygasły token bezpieczeństwa (CSRF).');
+            return;
+        }
+
+        $reply = $this->forumService->getReply($id, $user);
+        if ($reply === null) {
+            $this->renderNotFound();
+            return;
+        }
+
+        if (!$reply->canBeManagedBy($user)) {
+            $this->renderForbidden('Nie masz uprawnień do edycji tej odpowiedzi.');
+            return;
+        }
+
+        $data = $this->forumService->getThreadWithReplies($reply->getThreadId(), $user);
+        if ($data === null) {
+            $this->renderNotFound();
+            return;
+        }
+
+        $thread = $data['thread'];
+        if ($thread->isLocked() && !$user->isAdmin()) {
+            $this->renderForbidden('Ten wątek jest zamknięty. Nie można edytować odpowiedzi.');
+            return;
+        }
+
+        $body = (string) ($_POST['body'] ?? '');
+
+        try {
+            $this->forumService->updateReply($id, $body);
+        } catch (ValidationException $exception) {
+            http_response_code(422);
+            $this->renderThreadView(
+                $thread,
+                $data['replies'],
+                $user,
+                implode(' ', $exception->getErrors()),
+            );
+            return;
+        } catch (PDOException $exception) {
+            error_log('Forum reply update error: ' . $exception->getMessage());
+            $this->renderErrorPage(500, 'Błąd serwera', 'Nie udało się zaktualizować odpowiedzi w bazie danych.');
+            return;
+        }
+
+        $this->redirect('/forum/' . $reply->getThreadId() . '#reply-' . $id);
+    }
+
+    public function deleteReply(int $id): void
+    {
+        $user = $this->requireAuthenticatedUser();
+        if ($user === null) {
+            return;
+        }
+
+        if (!$this->hasValidCsrf(self::REPLY_DELETE_CSRF_KEY)) {
+            $this->renderForbidden('Nieprawidłowy lub wygasły token bezpieczeństwa (CSRF).');
+            return;
+        }
+
+        $reply = $this->forumService->getReply($id, $user);
+        if ($reply === null) {
+            $this->renderNotFound();
+            return;
+        }
+
+        if (!$reply->canBeManagedBy($user)) {
+            $this->renderForbidden('Nie masz uprawnień do usunięcia tej odpowiedzi.');
+            return;
+        }
+
+        $threadId = $reply->getThreadId();
+
+        try {
+            $this->forumService->deleteReply($id);
+        } catch (PDOException $exception) {
+            error_log('Forum reply delete error: ' . $exception->getMessage());
+            $this->renderErrorPage(500, 'Błąd serwera', 'Nie udało się usunąć odpowiedzi z bazy danych.');
+            return;
+        }
+
+        $this->redirect('/forum/' . $threadId);
+    }
+
     /**
      * @return array{pageTitle: string, formHeading: string, formAction: string, cancelUrl: string, submitLabel: string, csrfKey: string, deleteAction: ?string}
      */
@@ -335,6 +524,50 @@ final class ForumController extends AppController
             'languages' => ForumThread::ALLOWED_LANGUAGES,
             'categories' => ForumThread::ALLOWED_CATEGORIES,
             'styles' => ['/css/forum.css'],
+            'scripts' => ['/js/forum.js'],
+        ]);
+    }
+
+    /**
+     * @param list<ForumReply> $replies
+     */
+    private function renderThreadView(
+        ForumThread $thread,
+        array $replies,
+        ?User $currentUser,
+        ?string $replyError = null,
+        string $replyDraft = '',
+    ): void {
+        $canManage = $thread->canBeManagedBy($currentUser);
+        $isAdmin = $currentUser !== null && $currentUser->isAdmin();
+        $canReply = $thread->canReceiveRepliesFrom($currentUser);
+
+        $this->render('forum', [
+            'pageTitle' => $thread->getTitle() . ' — Forum',
+            'styles' => ['/css/forum.css'],
+            'scripts' => ['/js/forum.js'],
+            'thread' => $thread,
+            'replies' => $replies,
+            'canManage' => $canManage,
+            'isAdmin' => $isAdmin,
+            'canReply' => $canReply,
+            'deleteCsrfToken' => $canManage
+                ? ($this->csrfService?->getToken(self::DELETE_CSRF_KEY) ?? '')
+                : '',
+            'moderateCsrfToken' => $isAdmin
+                ? ($this->csrfService?->getToken(self::MODERATE_CSRF_KEY) ?? '')
+                : '',
+            'replyCreateCsrfToken' => $canReply
+                ? ($this->csrfService?->getToken(self::REPLY_CREATE_CSRF_KEY) ?? '')
+                : '',
+            'replyEditCsrfToken' => $currentUser !== null
+                ? ($this->csrfService?->getToken(self::REPLY_EDIT_CSRF_KEY) ?? '')
+                : '',
+            'replyDeleteCsrfToken' => $currentUser !== null
+                ? ($this->csrfService?->getToken(self::REPLY_DELETE_CSRF_KEY) ?? '')
+                : '',
+            'replyError' => $replyError,
+            'replyDraft' => $replyDraft,
         ]);
     }
 }

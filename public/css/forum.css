@@ -436,6 +436,37 @@
   padding: var(--space-2) 0;
 }
 
+.reply-edit-form[hidden],
+.post-body[hidden] {
+  display: none !important;
+}
+
+.reply-edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.reply-edit-textarea {
+  min-height: 5rem;
+}
+
+.reply-edit-actions,
+.reply-manage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.reply-edit-actions {
+  justify-content: flex-end;
+}
+
+.forum-locked-admin-note {
+  font-size: 0.875rem;
+}
+
 @media (min-width: 48rem) {
   .forum-form-grid {
     grid-template-columns: repeat(2, 1fr);
