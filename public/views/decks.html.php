@@ -2,10 +2,13 @@
 
 use App\Model\Card;
 use App\Model\Deck;
+use App\Model\User;
 
 $decks = is_array($decks ?? null) ? $decks : [];
 $cardCounts = is_array($cardCounts ?? null) ? $cardCounts : [];
+$dueCounts = is_array($dueCounts ?? null) ? $dueCounts : [];
 $errors = is_array($errors ?? null) ? $errors : [];
+$isLoggedIn = ($currentUser ?? null) instanceof User;
 ?>
 <main class="container main-content" data-decks-catalog data-endpoint="/api/decks">
     <header class="page-header page-header-row">
@@ -107,7 +110,12 @@ $errors = is_array($errors ?? null) ? $errors : [];
                         </header>
                         <h2 class="card-title"><?= htmlspecialchars($deck->getTitle(), ENT_QUOTES, 'UTF-8') ?></h2>
                         <p class="card-meta">
-                            <?= htmlspecialchars(Card::formatCount($cardsCount), ENT_QUOTES, 'UTF-8') ?> ·
+                            <?= htmlspecialchars(Card::formatCount($cardsCount), ENT_QUOTES, 'UTF-8') ?><?php if ($isLoggedIn && $cardsCount > 0): ?> ·
+                                <?php $dueCount = (int) ($dueCounts[$deckId] ?? 0); ?>
+                                <span class="due-indicator <?= $dueCount > 0 ? 'due-indicator--pending' : 'due-indicator--done' ?>">
+                                    <?= $dueCount > 0 ? $dueCount . ' do powtórki' : 'Na bieżąco' ?>
+                                </span>
+                            <?php endif; ?> ·
                             <?= htmlspecialchars($deck->getShortDescription(), ENT_QUOTES, 'UTF-8') ?>
                         </p>
                         <a href="/decks/<?= $deckId ?>" class="btn btn-outline card-study-btn">Ucz się</a>

@@ -116,6 +116,7 @@ $routing->registerControllerFactory(
     DeckApiController::class,
     static fn (): DeckApiController => new DeckApiController(
         $createDeckService(),
+        $createSrsService(),
         $getAuthService(),
         $csrfService,
     ),

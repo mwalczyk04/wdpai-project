@@ -9,6 +9,7 @@ use App\Model\Deck;
 use App\Service\AuthService;
 use App\Service\CsrfService;
 use App\Service\DeckService;
+use App\Service\SrsService;
 use PDOException;
 
 /**
@@ -18,6 +19,7 @@ final class DeckApiController extends AppController
 {
     public function __construct(
         private DeckService $deckService,
+        private SrsService $srsService,
         AuthService $authService,
         CsrfService $csrfService,
     ) {
@@ -26,6 +28,7 @@ final class DeckApiController extends AppController
 
     public function index(): never
     {
+        $currentUser = $this->getCurrentUser();
         $query = is_string($_GET['q'] ?? null) ? $_GET['q'] : '';
         $language = is_string($_GET['language'] ?? null) ? $_GET['language'] : null;
         $level = is_string($_GET['level'] ?? null) ? $_GET['level'] : null;
@@ -33,12 +36,13 @@ final class DeckApiController extends AppController
 
         try {
             $result = $this->deckService->searchCatalogDecks(
-                $this->getCurrentUser(),
+                $currentUser,
                 $query,
                 $language,
                 $level,
                 $sort,
             );
+            $dueCounts = $this->srsService->getDueCountsForDecks($currentUser, $result['decks']);
         } catch (PDOException $exception) {
             error_log('Deck catalog search error: ' . $exception->getMessage());
             $this->json(['error' => 'Nie udało się pobrać listy talii.'], 500);
@@ -46,7 +50,7 @@ final class DeckApiController extends AppController
 
         $cardCounts = $result['cardCounts'];
         $items = array_map(
-            static function (Deck $deck) use ($cardCounts): array {
+            static function (Deck $deck) use ($cardCounts, $dueCounts, $currentUser): array {
                 $deckId = (int) $deck->getId();
                 $cardsCount = (int) ($cardCounts[$deckId] ?? 0);
 
@@ -60,6 +64,7 @@ final class DeckApiController extends AppController
                     'statusLabel' => $deck->getStatusLabel(),
                     'cardsCount' => $cardsCount,
                     'cardsCountLabel' => Card::formatCount($cardsCount),
+                    'dueCount' => $currentUser !== null ? ($dueCounts[$deckId] ?? 0) : null,
                     'url' => '/decks/' . $deckId,
                 ];
             },

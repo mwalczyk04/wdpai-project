@@ -7,6 +7,7 @@ namespace App\Service;
 use App\Exception\ValidationException;
 use App\Model\Card;
 use App\Model\CardProgress;
+use App\Model\Deck;
 use App\Model\User;
 use App\Repository\CardProgressRepositoryInterface;
 use App\Repository\CardRepositoryInterface;
@@ -147,6 +148,27 @@ final class SrsService
      */
     public function getDueCountsByDeckIds(User $user, array $deckIds): array
     {
+        return $this->progressRepository->countDueByUserAndDeckIds((int) $user->getId(), $deckIds);
+    }
+
+    /**
+     * @param list<Deck> $decks
+     * @return array<int, int> Keyed by deck_id
+     */
+    public function getDueCountsForDecks(?User $user, array $decks): array
+    {
+        if ($user === null) {
+            return [];
+        }
+
+        $deckIds = [];
+        foreach ($decks as $deck) {
+            $id = $deck->getId();
+            if ($id !== null) {
+                $deckIds[] = (int) $id;
+            }
+        }
+
         return $this->progressRepository->countDueByUserAndDeckIds((int) $user->getId(), $deckIds);
     }
 

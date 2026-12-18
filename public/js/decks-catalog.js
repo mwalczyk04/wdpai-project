@@ -66,8 +66,17 @@
 
         const metaEl = document.createElement('p');
         metaEl.className = 'card-meta';
-        metaEl.textContent =
-            String(deck.cardsCountLabel || '0 fiszek') + ' · ' + String(deck.shortDescription || 'Brak opisu');
+        metaEl.append(document.createTextNode(String(deck.cardsCountLabel || '0 fiszek')));
+
+        if (deck.dueCount !== null && deck.dueCount !== undefined && Number(deck.cardsCount) > 0) {
+            const dueCount = Number(deck.dueCount);
+            const dueSpan = document.createElement('span');
+            dueSpan.className = 'due-indicator ' + (dueCount > 0 ? 'due-indicator--pending' : 'due-indicator--done');
+            dueSpan.textContent = dueCount > 0 ? String(dueCount) + ' do powtórki' : 'Na bieżąco';
+            metaEl.append(document.createTextNode(' · '), dueSpan);
+        }
+
+        metaEl.append(document.createTextNode(' · ' + String(deck.shortDescription || 'Brak opisu')));
 
         const studyLink = document.createElement('a');
         studyLink.href = String(deck.url || '/decks');

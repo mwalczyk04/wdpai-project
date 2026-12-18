@@ -324,12 +324,14 @@ final class DeckController extends AppController
      */
     private function renderDecksList(array $errors = []): void
     {
-        $catalogData = $this->deckService->getCatalogDecks($this->getCurrentUser());
+        $currentUser = $this->getCurrentUser();
+        $catalogData = $this->deckService->getCatalogDecks($currentUser);
 
         $this->render('decks', [
             'pageTitle' => 'Lista talii',
             'decks' => $catalogData['decks'],
             'cardCounts' => $catalogData['cardCounts'],
+            'dueCounts' => $this->srsService->getDueCountsForDecks($currentUser, $catalogData['decks']),
             'errors' => $errors,
             'scripts' => ['/js/decks-catalog.js'],
         ]);

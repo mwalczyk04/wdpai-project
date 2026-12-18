@@ -30,18 +30,7 @@ final class DefaultController extends AppController
         $currentUser = $this->getCurrentUser();
         $dashboardData = $this->deckService->getRecentDashboardDecks(6, $currentUser);
         $decks = $dashboardData['decks'];
-
-        $deckIds = [];
-        foreach ($decks as $deck) {
-            $id = $deck->getId();
-            if ($id !== null) {
-                $deckIds[] = (int) $id;
-            }
-        }
-
-        $dueCounts = $currentUser !== null
-            ? $this->srsService->getDueCountsByDeckIds($currentUser, $deckIds)
-            : [];
+        $dueCounts = $this->srsService->getDueCountsForDecks($currentUser, $decks);
 
         $this->render('home', [
             'pageTitle' => 'VocabHub — Pulpit',
