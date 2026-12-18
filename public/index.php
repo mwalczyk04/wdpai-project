@@ -28,6 +28,54 @@ use App\Service\SrsService;
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
 
+ini_set('display_errors', '0');
+ini_set('session.use_strict_mode', '1');
+
+set_exception_handler(static function (Throwable $exception): never {
+    error_log(sprintf(
+        'Unhandled %s: %s in %s:%d',
+        $exception::class,
+        $exception->getMessage(),
+        $exception->getFile(),
+        $exception->getLine(),
+    ));
+
+    while (ob_get_level() > 0) {
+        ob_end_clean();
+    }
+
+    http_response_code(500);
+    $requestPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+
+    if (str_starts_with($requestPath, '/api/')) {
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(
+            ['error' => 'Wystąpił nieoczekiwany błąd serwera.'],
+            JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE,
+        );
+        exit;
+    }
+
+    try {
+        $pageTitle = '500 — Błąd serwera';
+        $errorCode = 500;
+        $errorHeading = 'Błąd serwera';
+        $errorMessage = 'Wystąpił nieoczekiwany błąd serwera. Spróbuj ponownie później.';
+        $hideHeader = true;
+
+        $viewsPath = __DIR__ . '/views';
+        ob_start();
+        require $viewsPath . '/error.html.php';
+        $content = (string) ob_get_clean();
+        require $viewsPath . '/layout.html.php';
+    } catch (Throwable) {
+        header('Content-Type: text/plain; charset=utf-8');
+        echo 'Wystąpił nieoczekiwany błąd serwera.';
+    }
+
+    exit;
+});
+
 $isHttps = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
 
 session_set_cookie_params([
