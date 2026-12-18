@@ -1,26 +1,60 @@
 <?php
 
 use App\Model\Card;
+use App\Model\CardProgress;
 use App\Model\Deck;
 
 /** @var Deck $deck */
 /** @var list<Card> $cards */
+/** @var array<int, CardProgress> $progressByCardId */
 $cards = is_array($cards ?? null) ? $cards : [];
+$progressByCardId = is_array($progressByCardId ?? null) ? $progressByCardId : [];
 $canManage = !empty($canManage);
 $deckId = (int) $deck->getId();
 $totalCards = count($cards);
+$dueCardsCount = isset($dueCardsCount) ? (int) $dueCardsCount : $totalCards;
+$nextReviewLabel = is_string($nextReviewLabel ?? null) && $nextReviewLabel !== '' ? $nextReviewLabel : null;
+$reviewCsrfToken = (string) ($reviewCsrfToken ?? '');
 $firstCard = $cards[0] ?? null;
+$firstDueCard = $firstCard;
+
+foreach ($cards as $candidate) {
+    $candidateProgress = $progressByCardId[(int) $candidate->getId()] ?? null;
+    if ($candidateProgress === null || $candidateProgress->isDue()) {
+        $firstDueCard = $candidate;
+        break;
+    }
+}
+
+$isCaughtUp = $totalCards > 0 && $dueCardsCount === 0;
 $canPlayMatch = $totalCards >= 2;
 $waveCount = $totalCards > 0 ? (int) ceil($totalCards / 6) : 0;
 $cardsPayload = array_map(
-    static fn (Card $card): array => [
-        'id' => (int) $card->getId(),
-        'front' => $card->getFront(),
-        'back' => $card->getBack(),
-        'example' => $card->getExample(),
-    ],
+    static function (Card $card) use ($progressByCardId): array {
+        $cardId = (int) $card->getId();
+        $progress = $progressByCardId[$cardId] ?? null;
+
+        return [
+            'id' => $cardId,
+            'front' => $card->getFront(),
+            'back' => $card->getBack(),
+            'example' => $card->getExample(),
+            'due' => $progress === null || $progress->isDue(),
+            'repetitions' => $progress?->getRepetitions() ?? 0,
+            'intervalDays' => $progress?->getIntervalDays() ?? 0,
+            'nextReviewAt' => $progress?->getNextReviewAt()->format(DATE_ATOM),
+        ];
+    },
     $cards,
 );
+
+if ($totalCards === 0) {
+    $initialProgressLabel = '(Brak fiszek)';
+} elseif ($isCaughtUp) {
+    $initialProgressLabel = '(Na bieżąco · 0 z ' . $totalCards . ' do powtórki)';
+} else {
+    $initialProgressLabel = '(Karta 1 z ' . $dueCardsCount . ' do powtórki)';
+}
 ?>
 <main class="container main-content">
     <div class="study-header">
@@ -28,7 +62,7 @@ $cardsPayload = array_map(
             <a href="/decks" class="back-link">← Wróć do talii</a>
             <span>·</span>
             <strong><?= htmlspecialchars($deck->getTitle(), ENT_QUOTES, 'UTF-8') ?></strong>
-            <span id="study-progress">(<?= $totalCards > 0 ? 'Karta 1 z ' . $totalCards : 'Brak fiszek' ?>)</span>
+            <span id="study-progress"><?= htmlspecialchars($initialProgressLabel, ENT_QUOTES, 'UTF-8') ?></span>
             <?php if ($canManage): ?>
                 <a
                     href="/decks/<?= $deckId ?>/edit"
@@ -47,12 +81,17 @@ $cardsPayload = array_map(
         </nav>
     </div>
 
-    <div id="study-area" class="study-area" data-study-mode="flashcards">
+    <div
+        id="study-area"
+        class="study-area"
+        data-study-mode="flashcards"
+        data-review-csrf-token="<?= htmlspecialchars($reviewCsrfToken, ENT_QUOTES, 'UTF-8') ?>"
+    >
         <script type="application/json" id="deck-cards-data"><?= json_encode($cardsPayload, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) ?></script>
 
         <div id="flashcard-mode-panel" class="study-panel">
-            <?php if ($firstCard instanceof Card): ?>
-                <article id="study-flashcard" class="flashcard flashcard-interactive" aria-label="Fiszka">
+            <?php if ($firstCard instanceof Card && $firstDueCard instanceof Card): ?>
+                <article id="study-flashcard" class="flashcard flashcard-interactive" aria-label="Fiszka"<?= $isCaughtUp ? ' hidden' : '' ?>>
                     <div class="flashcard-meta">
                         <span class="flashcard-category">
                             <?= htmlspecialchars($deck->getLanguageCode(), ENT_QUOTES, 'UTF-8') ?> · Poziom <?= htmlspecialchars($deck->getCefrLevel(), ENT_QUOTES, 'UTF-8') ?>
@@ -61,14 +100,14 @@ $cardsPayload = array_map(
                     </div>
 
                     <div class="flashcard-body">
-                        <h1 id="flashcard-term" class="flashcard-term"><?= htmlspecialchars($firstCard->getFront(), ENT_QUOTES, 'UTF-8') ?></h1>
+                        <h1 id="flashcard-term" class="flashcard-term"><?= htmlspecialchars($firstDueCard->getFront(), ENT_QUOTES, 'UTF-8') ?></h1>
                         <p id="flashcard-example" class="flashcard-example" hidden></p>
                     </div>
 
                     <button type="button" id="flip-card-btn" class="flip-prompt">Odwróć kartę (Spacja)</button>
                 </article>
 
-                <section id="rating-section" class="rating-section" aria-label="Ocena zapamiętania słówka">
+                <section id="rating-section" class="rating-section" aria-label="Ocena zapamiętania słówka"<?= $isCaughtUp ? ' hidden' : '' ?>>
                     <form id="rating-form" action="/decks/<?= $deckId ?>" method="post" class="rating-grid">
                         <button type="submit" name="rating" value="again" data-rating="again" class="btn-rate btn-rate-again" disabled>Powtórz (1)</button>
                         <button type="submit" name="rating" value="hard" data-rating="hard" class="btn-rate btn-rate-hard" disabled>Trudne (2)</button>
@@ -76,6 +115,24 @@ $cardsPayload = array_map(
                         <button type="submit" name="rating" value="easy" data-rating="easy" class="btn-rate btn-rate-easy" disabled>Łatwe (4)</button>
                     </form>
                 </section>
+
+                <p id="study-sync-status" class="study-sync-status" role="status" aria-live="polite" hidden></p>
+
+                <article id="study-caught-up" class="flashcard study-summary" aria-label="Powtórki na dziś ukończone"<?= $isCaughtUp ? '' : ' hidden' ?>>
+                    <span class="flashcard-category">Powtórki SRS</span>
+
+                    <div class="flashcard-body">
+                        <h1 class="flashcard-term">Wszystko na dziś powtórzone!</h1>
+                        <p class="card-meta">
+                            Wszystkie fiszki w tej talii są już zaplanowane na kolejne dni.<?php if ($nextReviewLabel !== null): ?> Najbliższa powtórka: <strong><?= htmlspecialchars($nextReviewLabel, ENT_QUOTES, 'UTF-8') ?></strong>.<?php endif; ?>
+                        </p>
+                    </div>
+
+                    <div class="summary-actions">
+                        <button type="button" id="practice-all-btn" class="btn btn-primary">Ćwicz całą talię mimo to</button>
+                        <a href="/decks" class="btn btn-outline btn-sm">Wróć do talii</a>
+                    </div>
+                </article>
 
                 <article id="study-summary" class="flashcard study-summary" aria-label="Podsumowanie sesji" hidden>
                     <span class="flashcard-category">Podsumowanie sesji</span>

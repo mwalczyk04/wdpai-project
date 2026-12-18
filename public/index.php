@@ -98,6 +98,7 @@ $routing->registerControllerFactory(
     static fn (): DefaultController => new DefaultController(
         $createDeckService(),
         $createForumService(),
+        $createSrsService(),
         $getAuthService(),
         $csrfService,
     ),
@@ -106,6 +107,7 @@ $routing->registerControllerFactory(
     DeckController::class,
     static fn (): DeckController => new DeckController(
         $createDeckService(),
+        $createSrsService(),
         $getAuthService(),
         $csrfService,
     ),
@@ -217,6 +219,7 @@ if (!$routeFound) {
     (new DefaultController(
         $createDeckService(),
         $createForumService(),
+        $createSrsService(),
         $getAuthService(),
         $csrfService,
     ))->notFound();

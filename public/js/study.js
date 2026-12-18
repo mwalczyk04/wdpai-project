@@ -107,7 +107,11 @@
         const exampleEl = document.getElementById('flashcard-example');
         const flipBtn = document.getElementById('flip-card-btn');
         const restartBtn = document.getElementById('restart-session-btn');
+        const caughtUpEl = document.getElementById('study-caught-up');
+        const practiceAllBtn = document.getElementById('practice-all-btn');
+        const syncStatusEl = document.getElementById('study-sync-status');
         const summaryMetaEl = document.getElementById('summary-meta');
+        const reviewCsrfToken = studyArea?.dataset.reviewCsrfToken || '';
         const ratingButtons = ratingFormEl.querySelectorAll('.btn-rate');
         const statEls = {
             again: document.getElementById('stat-again'),
@@ -116,15 +120,27 @@
             easy: document.getElementById('stat-easy'),
         };
 
-        const totalCards = cards.length;
         let queue = [];
+        let sessionTotal = 0;
         let completedCount = 0;
         let isFlipped = false;
         let hasFlippedCurrentCard = false;
         let sessionFinished = false;
+        let inCaughtUpState = false;
+        let isPracticeAll = false;
+        let isSubmitting = false;
         let startedAt = new Date();
         let repeatedIds = new Set();
         let stats = { again: 0, hard: 0, good: 0, easy: 0 };
+
+        const setSyncError = (message) => {
+            if (!syncStatusEl) {
+                return;
+            }
+            syncStatusEl.textContent = message;
+            syncStatusEl.classList.toggle('is-error', message !== '');
+            syncStatusEl.hidden = message === '';
+        };
 
         const setRatingsEnabled = (enabled) => {
             for (const btn of ratingButtons) {
@@ -137,17 +153,23 @@
                 return;
             }
 
-            if (sessionFinished) {
-                progressEl.textContent = '(Ukończono ' + totalCards + ' z ' + totalCards + ')';
+            if (inCaughtUpState) {
+                progressEl.textContent = '(Na bieżąco · 0 z ' + cards.length + ' do powtórki)';
                 return;
             }
 
-            const currentIndex = Math.min(completedCount + 1, totalCards);
+            if (sessionFinished) {
+                progressEl.textContent = '(Ukończono ' + sessionTotal + ' z ' + sessionTotal + ')';
+                return;
+            }
+
+            const currentIndex = Math.min(completedCount + 1, sessionTotal);
             const currentCard = queue[0];
             const isRepeat = currentCard && repeatedIds.has(currentCard.id);
+            const suffix = isPracticeAll ? '' : ' do powtórki';
             progressEl.textContent = isRepeat
-                ? '(Powtórka · ' + currentIndex + ' z ' + totalCards + ')'
-                : '(Karta ' + currentIndex + ' z ' + totalCards + ')';
+                ? '(Powtórka · ' + currentIndex + ' z ' + sessionTotal + suffix + ')'
+                : '(Karta ' + currentIndex + ' z ' + sessionTotal + suffix + ')';
         };
 
         const renderCurrentCard = () => {
@@ -156,9 +178,13 @@
                 return;
             }
 
+            inCaughtUpState = false;
             flashcardEl.hidden = false;
             ratingSectionEl.hidden = false;
             summaryEl.hidden = true;
+            if (caughtUpEl) {
+                caughtUpEl.hidden = true;
+            }
             flashcardEl.classList.toggle('is-flipped', isFlipped);
 
             if (sideBadgeEl) {
@@ -178,20 +204,39 @@
                 exampleEl.hidden = exampleText === '';
             }
 
-            setRatingsEnabled(hasFlippedCurrentCard);
+            setRatingsEnabled(hasFlippedCurrentCard && !isSubmitting);
+            renderProgress();
+        };
+
+        const showCaughtUp = () => {
+            inCaughtUpState = true;
+            sessionFinished = false;
+            flashcardEl.hidden = true;
+            ratingSectionEl.hidden = true;
+            summaryEl.hidden = true;
+            if (caughtUpEl) {
+                caughtUpEl.hidden = false;
+            }
+            setSyncError('');
+            setRatingsEnabled(false);
             renderProgress();
         };
 
         const showSummary = () => {
             sessionFinished = true;
+            inCaughtUpState = false;
             flashcardEl.hidden = true;
             ratingSectionEl.hidden = true;
             summaryEl.hidden = false;
+            if (caughtUpEl) {
+                caughtUpEl.hidden = true;
+            }
+            setSyncError('');
             setRatingsEnabled(false);
             renderProgress();
 
             if (summaryMetaEl) {
-                summaryMetaEl.textContent = 'Przećwiczono ' + totalCards + ' fiszek w czasie ' + formatDuration(startedAt) + '.';
+                summaryMetaEl.textContent = 'Przećwiczono ' + sessionTotal + ' fiszek w czasie ' + formatDuration(startedAt) + '.';
             }
 
             for (const key of Object.keys(statEls)) {
@@ -202,7 +247,7 @@
         };
 
         const flipCard = () => {
-            if (sessionFinished || queue.length === 0) {
+            if (inCaughtUpState || sessionFinished || isSubmitting || queue.length === 0) {
                 return;
             }
 
@@ -211,8 +256,8 @@
             renderCurrentCard();
         };
 
-        const rateCurrentCard = (rating) => {
-            if (sessionFinished || !hasFlippedCurrentCard || queue.length === 0) {
+        const rateCurrentCard = async (rating) => {
+            if (inCaughtUpState || sessionFinished || isSubmitting || !hasFlippedCurrentCard || queue.length === 0) {
                 return;
             }
 
@@ -220,36 +265,75 @@
                 return;
             }
 
-            stats[rating] += 1;
-            const currentCard = queue.shift();
+            const currentCard = queue[0];
+            isSubmitting = true;
+            setRatingsEnabled(false);
+            setSyncError('');
 
-            if (rating === 'again') {
-                repeatedIds.add(currentCard.id);
-                queue.push(currentCard);
-            } else {
-                completedCount += 1;
+            try {
+                const response = await fetch('/api/cards/' + String(currentCard.id) + '/review', {
+                    method: 'POST',
+                    headers: {
+                        Accept: 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-Token': reviewCsrfToken,
+                    },
+                    body: JSON.stringify({ rating }),
+                });
+
+                if (!response.ok) {
+                    let errorMessage = 'Nie udało się zapisać oceny (HTTP ' + response.status + ').';
+                    try {
+                        const errorPayload = await response.json();
+                        if (errorPayload && errorPayload.error) {
+                            errorMessage = errorPayload.error;
+                        }
+                    } catch {
+                    }
+                    throw new Error(errorMessage);
+                }
+
+                currentCard.due = rating === 'again';
+                stats[rating] += 1;
+                queue.shift();
+
+                if (rating === 'again') {
+                    repeatedIds.add(currentCard.id);
+                    queue.push(currentCard);
+                } else {
+                    completedCount += 1;
+                }
+
+                isFlipped = false;
+                hasFlippedCurrentCard = false;
+
+                if (queue.length === 0) {
+                    showSummary();
+                    return;
+                }
+
+                renderCurrentCard();
+            } catch (error) {
+                setSyncError(error.message || 'Błąd połączenia podczas zapisywania oceny.');
+                setRatingsEnabled(true);
+            } finally {
+                isSubmitting = false;
             }
-
-            isFlipped = false;
-            hasFlippedCurrentCard = false;
-
-            if (queue.length === 0) {
-                showSummary();
-                return;
-            }
-
-            renderCurrentCard();
         };
 
-        const restartSession = () => {
-            queue = [...cards];
+        const startSession = (sessionCards, practiceAll) => {
+            queue = [...sessionCards];
+            sessionTotal = queue.length;
+            isPracticeAll = Boolean(practiceAll);
             completedCount = 0;
             isFlipped = false;
             hasFlippedCurrentCard = false;
             sessionFinished = false;
+            inCaughtUpState = false;
             startedAt = new Date();
             repeatedIds = new Set();
             stats = { again: 0, hard: 0, good: 0, easy: 0 };
+            setSyncError('');
             renderCurrentCard();
         };
 
@@ -270,8 +354,16 @@
             rateCurrentCard(rating);
         });
 
+        if (practiceAllBtn) {
+            practiceAllBtn.addEventListener('click', () => {
+                startSession(cards, true);
+            });
+        }
+
         if (restartBtn) {
-            restartBtn.addEventListener('click', restartSession);
+            restartBtn.addEventListener('click', () => {
+                startSession(cards, true);
+            });
         }
 
         document.addEventListener('keydown', (event) => {
@@ -279,7 +371,7 @@
                 return;
             }
 
-            if (sessionFinished || event.ctrlKey || event.metaKey || event.altKey) {
+            if (inCaughtUpState || sessionFinished || isSubmitting || event.ctrlKey || event.metaKey || event.altKey) {
                 return;
             }
 
@@ -302,7 +394,12 @@
             }
         });
 
-        restartSession();
+        const dueCards = cards.filter((card) => card.due !== false);
+        if (dueCards.length === 0) {
+            showCaughtUp();
+        } else {
+            startSession(dueCards, false);
+        }
     }
 
     initModeSwitcher();

@@ -12,6 +12,7 @@ use App\Model\Deck;
 use App\Service\AuthService;
 use App\Service\CsrfService;
 use App\Service\DeckService;
+use App\Service\SrsService;
 use PDOException;
 
 /**
@@ -25,6 +26,7 @@ final class DeckController extends AppController
 
     public function __construct(
         private DeckService $deckService,
+        private SrsService $srsService,
         AuthService $authService,
         CsrfService $csrfService,
     ) {
@@ -55,10 +57,30 @@ final class DeckController extends AppController
             return;
         }
 
+        $cards = $deckData['cards'];
+        $progressByCardId = $this->srsService->getDeckProgressForUser($user, $id);
+        $dueCardsCount = 0;
+
+        foreach ($cards as $card) {
+            $cardId = (int) $card->getId();
+            $progress = $progressByCardId[$cardId] ?? null;
+            if ($progress === null || $progress->isDue()) {
+                $dueCardsCount += 1;
+            }
+        }
+
+        $nextReviewLabel = $dueCardsCount === 0
+            ? SrsService::formatNextReviewLabel($this->srsService->findNearestNextReview($cards, $progressByCardId))
+            : null;
+
         $this->render('deck', [
             'pageTitle' => $deck->getTitle() . ' — Szczegóły talii',
             'deck' => $deck,
-            'cards' => $deckData['cards'],
+            'cards' => $cards,
+            'progressByCardId' => $progressByCardId,
+            'dueCardsCount' => $dueCardsCount,
+            'nextReviewLabel' => $nextReviewLabel,
+            'reviewCsrfToken' => $this->csrfService?->getToken(StudyApiController::STUDY_REVIEW_CSRF_KEY) ?? '',
             'canManage' => $deck->canBeManagedBy($user),
             'styles' => ['/css/study.css'],
             'scripts' => ['/js/study.js', '/js/match-game.js'],

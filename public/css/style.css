@@ -798,3 +798,15 @@ a:focus-visible {
 [data-theme="dark"] .catalog-status.is-error {
   color: #fca5a5;
 }
+
+.due-indicator {
+  font-weight: 600;
+}
+
+.due-indicator--pending {
+  color: var(--color-brand);
+}
+
+.due-indicator--done {
+  color: #10b981;
+}

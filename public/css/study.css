@@ -81,7 +81,8 @@
 .match-result-card[hidden],
 .match-wave-badge[hidden],
 .match-mistakes-box[hidden],
-.match-perfect-badge[hidden] {
+.match-perfect-badge[hidden],
+.study-sync-status[hidden] {
   display: none !important;
 }
 
@@ -312,6 +313,16 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
+}
+
+.study-sync-status {
+  font-size: 0.875rem;
+  text-align: center;
+  color: var(--color-muted);
+}
+
+.study-sync-status.is-error {
+  color: #ef4444;
 }
 
 /* Rozszerzenie dla ekranów powyżej 768px */
