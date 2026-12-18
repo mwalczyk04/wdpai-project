@@ -9,8 +9,10 @@ use App\Controller\DefaultController;
 use App\Controller\ForumApiController;
 use App\Controller\ForumController;
 use App\Controller\SecurityController;
+use App\Controller\StudyApiController;
 use App\Controller\UserApiController;
 use App\Database;
+use App\Repository\CardProgressRepository;
 use App\Repository\CardRepository;
 use App\Repository\DeckRepository;
 use App\Repository\ForumReplyRepository;
@@ -21,6 +23,7 @@ use App\Service\AuthService;
 use App\Service\CsrfService;
 use App\Service\DeckService;
 use App\Service\ForumService;
+use App\Service\SrsService;
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
 
@@ -76,6 +79,16 @@ $createForumService = static function () use ($getConnection): ForumService {
         $connection,
         new ForumThreadRepository($connection),
         new ForumReplyRepository($connection),
+    );
+};
+
+$createSrsService = static function () use ($getConnection): SrsService {
+    $connection = $getConnection();
+
+    return new SrsService(
+        new CardProgressRepository($connection),
+        new CardRepository($connection),
+        new DeckRepository($connection),
     );
 };
 
@@ -143,6 +156,14 @@ $routing->registerControllerFactory(
         $csrfService,
     ),
 );
+$routing->registerControllerFactory(
+    StudyApiController::class,
+    static fn (): StudyApiController => new StudyApiController(
+        $createSrsService(),
+        $getAuthService(),
+        $csrfService,
+    ),
+);
 
 // TU BĘDZIEMY DEFINIOWAĆ WSZYSTKIE TRASY WYSTĘPUJĄCE W NASZYM PROJEKCIE
 $routing->get('/', DefaultController::class, 'index');
@@ -172,6 +193,7 @@ $routing->post('/register', SecurityController::class, 'register');
 $routing->post('/logout', SecurityController::class, 'logout');
 $routing->get('/admin/users', AdminController::class, 'users');
 $routing->get('/api/decks', DeckApiController::class, 'index');
+$routing->post('/api/cards/{id}/review', StudyApiController::class, 'review');
 $routing->post('/api/forum/threads/{id}/vote', ForumApiController::class, 'voteThread');
 $routing->post('/api/forum/replies/{id}/vote', ForumApiController::class, 'voteReply');
 $routing->get('/api/users', UserApiController::class, 'index');
