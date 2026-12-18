@@ -4,21 +4,31 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Exception\TooManyRequestsException;
 use App\Exception\ValidationException;
 use App\Model\User;
+use App\Repository\LoginAttemptRepositoryInterface;
 use App\Repository\UserRepositoryInterface;
 use PDOException;
 
 /**
- * Handles authentication, registration, session lifecycle, and flash messages.
+ * Handles authentication, registration, session lifecycle, rate limiting, and flash messages.
  */
 final class AuthService
 {
+    public const int MAX_FAILED_ATTEMPTS = 5;
+    public const int MAX_IP_ATTEMPTS = 15;
+    public const int LOCKOUT_WINDOW_SECONDS = 900;
+    public const int MIN_PASSWORD_LENGTH = 8;
+    public const int MAX_PASSWORD_LENGTH = 72;
+
     private ?User $cachedUser = null;
     private bool $userLoaded = false;
 
-    public function __construct(private UserRepositoryInterface $userRepository)
-    {
+    public function __construct(
+        private UserRepositoryInterface $userRepository,
+        private ?LoginAttemptRepositoryInterface $loginAttemptRepository = null,
+    ) {
     }
 
     public function getCurrentUser(): ?User
@@ -64,21 +74,39 @@ final class AuthService
         return $this->getCurrentUser() !== null;
     }
 
-    public function login(string $email, string $password): ?User
+    public function login(string $email, string $password, string $ipAddress = '0.0.0.0'): ?User
     {
         $normalizedEmail = mb_strtolower(trim($email));
-        if ($normalizedEmail === '' || $password === '') {
+        $normalizedIp = trim($ipAddress) !== '' ? trim($ipAddress) : '0.0.0.0';
+
+        $this->assertWithinRateLimits($normalizedEmail, $normalizedIp);
+
+        if (
+            $normalizedEmail === ''
+            || $password === ''
+            || mb_strlen($normalizedEmail) > 255
+            || strlen($password) > self::MAX_PASSWORD_LENGTH
+        ) {
+            if ($normalizedEmail !== '') {
+                $this->recordFailureAndEnforceLimit($normalizedEmail, $normalizedIp);
+            }
+
             return null;
         }
 
         $user = $this->userRepository->findByEmail($normalizedEmail);
         if ($user === null || !password_verify($password, $user->getPasswordHash())) {
+            $this->recordFailureAndEnforceLimit($normalizedEmail, $normalizedIp);
+
             return null;
         }
 
         if ($user->isBlocked()) {
+            error_log(sprintf('Auth blocked account login attempt: email=%s ip=%s', $normalizedEmail, $normalizedIp));
             throw new ValidationException(['Konto jest zablokowane.']);
         }
+
+        $this->loginAttemptRepository?->clearFailures($normalizedEmail, $normalizedIp);
 
         if (session_status() === PHP_SESSION_ACTIVE && !headers_sent()) {
             session_regenerate_id(true);
@@ -119,8 +147,12 @@ final class AuthService
             $errors[] = 'Podaj poprawny adres e-mail.';
         }
 
-        if (mb_strlen($password) < 8) {
+        if (mb_strlen($password) < self::MIN_PASSWORD_LENGTH) {
             $errors[] = 'Hasło musi mieć co najmniej 8 znaków.';
+        } elseif (strlen($password) > self::MAX_PASSWORD_LENGTH) {
+            $errors[] = 'Hasło może mieć maksymalnie 72 znaki.';
+        } elseif (preg_match('/\p{L}/u', $password) !== 1 || preg_match('/\d/', $password) !== 1) {
+            $errors[] = 'Hasło musi zawierać co najmniej jedną literę i jedną cyfrę.';
         }
 
         if ($password !== $confirmPassword) {
@@ -207,6 +239,56 @@ final class AuthService
         unset($_SESSION['_flash'][$key]);
 
         return is_string($message) && $message !== '' ? $message : null;
+    }
+
+    private function assertWithinRateLimits(string $email, string $ipAddress): void
+    {
+        if ($this->loginAttemptRepository === null) {
+            return;
+        }
+
+        if ($email !== '') {
+            $accountWindow = $this->loginAttemptRepository->countRecentFailures(
+                $email,
+                $ipAddress,
+                self::LOCKOUT_WINDOW_SECONDS,
+            );
+            if ($accountWindow['count'] >= self::MAX_FAILED_ATTEMPTS) {
+                error_log(sprintf('Auth rate limit blocked login: email=%s ip=%s', $email, $ipAddress));
+                $this->throwLockoutException($accountWindow['retryAfterSeconds']);
+            }
+        }
+
+        $ipWindow = $this->loginAttemptRepository->countRecentFailuresByIp(
+            $ipAddress,
+            self::LOCKOUT_WINDOW_SECONDS,
+        );
+        if ($ipWindow['count'] >= self::MAX_IP_ATTEMPTS) {
+            error_log(sprintf('Auth IP rate limit blocked login: email=%s ip=%s', $email, $ipAddress));
+            $this->throwLockoutException($ipWindow['retryAfterSeconds']);
+        }
+    }
+
+    private function recordFailureAndEnforceLimit(string $email, string $ipAddress): void
+    {
+        error_log(sprintf('Auth failed login: email=%s ip=%s', $email, $ipAddress));
+
+        if ($this->loginAttemptRepository === null) {
+            return;
+        }
+
+        $this->loginAttemptRepository->recordFailure($email, $ipAddress);
+        $this->assertWithinRateLimits($email, $ipAddress);
+    }
+
+    private function throwLockoutException(int $retryAfterSeconds): never
+    {
+        $minutes = max(1, (int) ceil($retryAfterSeconds / 60));
+
+        throw new TooManyRequestsException(
+            sprintf('Zbyt wiele nieudanych prób logowania. Spróbuj ponownie za %d min.', $minutes),
+            max(1, $retryAfterSeconds),
+        );
     }
 
     private function clearSessionUser(): void

@@ -64,7 +64,7 @@ $errors = is_array($errors ?? null) ? $errors : [];
                 </div>
 
                 <div class="form-group">
-                    <label for="register-password" class="form-label"><i class="fa-solid fa-key" aria-hidden="true"></i> Hasło (min. 8 znaków):</label>
+                    <label for="register-password" class="form-label"><i class="fa-solid fa-key" aria-hidden="true"></i> Hasło (min. 8 znaków, litera i cyfra):</label>
                     <input
                         type="password"
                         id="register-password"
@@ -72,6 +72,7 @@ $errors = is_array($errors ?? null) ? $errors : [];
                         class="form-input"
                         placeholder="••••••••"
                         minlength="8"
+                        maxlength="72"
                         required
                         autocomplete="new-password"
                         aria-describedby="register-password-error"
@@ -88,6 +89,7 @@ $errors = is_array($errors ?? null) ? $errors : [];
                         class="form-input"
                         placeholder="••••••••"
                         minlength="8"
+                        maxlength="72"
                         required
                         autocomplete="new-password"
                         aria-describedby="register-confirm-password-error"

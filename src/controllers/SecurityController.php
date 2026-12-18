@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Exception\TooManyRequestsException;
 use App\Exception\ValidationException;
 use App\Service\AuthService;
 use App\Service\CsrfService;
@@ -56,8 +57,19 @@ final class SecurityController extends AppController
             return;
         }
 
+        $clientIp = is_string($_SERVER['REMOTE_ADDR'] ?? null) ? $_SERVER['REMOTE_ADDR'] : '0.0.0.0';
+
         try {
-            $user = $this->authService?->login($email, $password);
+            $user = $this->authService?->login($email, $password, $clientIp);
+        } catch (TooManyRequestsException $exception) {
+            http_response_code(429);
+            header('Retry-After: ' . $exception->getRetryAfterSeconds());
+            $this->renderAuth('login', 'VocabHub — Logowanie', [
+                'csrfToken' => $this->csrfService?->getToken(self::LOGIN_CSRF_KEY) ?? '',
+                'old' => ['email' => $email],
+                'errors' => [$exception->getMessage()],
+            ]);
+            return;
         } catch (ValidationException $exception) {
             http_response_code(403);
             $this->renderAuth('login', 'VocabHub — Logowanie', [

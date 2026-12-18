@@ -115,7 +115,15 @@
             },
             {
                 input: passwordInput,
-                validate: () => (passwordInput.value !== '' ? '' : 'Podaj hasło.'),
+                validate: () => {
+                    if (passwordInput.value === '') {
+                        return 'Podaj hasło.';
+                    }
+                    if (passwordInput.value.length > 72) {
+                        return 'Hasło może mieć maksymalnie 72 znaki.';
+                    }
+                    return '';
+                },
             },
         ]);
     }
@@ -151,7 +159,19 @@
             },
             {
                 input: passwordInput,
-                validate: () => (passwordInput.value.length >= 8 ? '' : 'Hasło musi mieć co najmniej 8 znaków.'),
+                validate: () => {
+                    const value = passwordInput.value;
+                    if (value.length < 8) {
+                        return 'Hasło musi mieć co najmniej 8 znaków.';
+                    }
+                    if (value.length > 72) {
+                        return 'Hasło może mieć maksymalnie 72 znaki.';
+                    }
+                    if (!/\p{L}/u.test(value) || !/\d/.test(value)) {
+                        return 'Hasło musi zawierać co najmniej jedną literę i jedną cyfrę.';
+                    }
+                    return '';
+                },
                 onInputAlsoRevalidate: [confirmPasswordInput],
             },
             {

@@ -50,6 +50,7 @@ $notice = is_string($notice ?? null) ? $notice : null;
                         name="email"
                         class="form-input"
                         placeholder="twoj@email.pl"
+                        maxlength="255"
                         required
                         autocomplete="email"
                         aria-describedby="login-email-error"
@@ -66,6 +67,7 @@ $notice = is_string($notice ?? null) ? $notice : null;
                         name="password"
                         class="form-input"
                         placeholder="••••••••"
+                        maxlength="72"
                         required
                         autocomplete="current-password"
                         aria-describedby="login-password-error"

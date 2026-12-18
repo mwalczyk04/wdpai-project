@@ -17,6 +17,7 @@ use App\Repository\CardRepository;
 use App\Repository\DeckRepository;
 use App\Repository\ForumReplyRepository;
 use App\Repository\ForumThreadRepository;
+use App\Repository\LoginAttemptRepository;
 use App\Repository\UserRepository;
 use App\Routing;
 use App\Service\AuthService;
@@ -44,6 +45,7 @@ if (session_status() === PHP_SESSION_NONE) {
 $database = new Database();
 $csrfService = new CsrfService();
 $pdo = null;
+$userRepository = null;
 $authService = null;
 
 $getConnection = static function () use ($database, &$pdo): PDO {
@@ -54,9 +56,20 @@ $getConnection = static function () use ($database, &$pdo): PDO {
     return $pdo;
 };
 
-$getAuthService = static function () use ($getConnection, &$authService): AuthService {
+$getUserRepository = static function () use ($getConnection, &$userRepository): UserRepository {
+    if ($userRepository === null) {
+        $userRepository = new UserRepository($getConnection());
+    }
+
+    return $userRepository;
+};
+
+$getAuthService = static function () use ($getConnection, $getUserRepository, &$authService): AuthService {
     if ($authService === null) {
-        $authService = new AuthService(new UserRepository($getConnection()));
+        $authService = new AuthService(
+            $getUserRepository(),
+            new LoginAttemptRepository($getConnection()),
+        );
     }
 
     return $authService;
@@ -154,7 +167,7 @@ $routing->registerControllerFactory(
 $routing->registerControllerFactory(
     UserApiController::class,
     static fn (): UserApiController => new UserApiController(
-        new UserRepository($getConnection()),
+        $getUserRepository(),
         $getAuthService(),
         $csrfService,
     ),

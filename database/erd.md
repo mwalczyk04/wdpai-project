@@ -121,7 +121,22 @@ Encja `card_progress` przechowuje indywidualny stan powtórek interwałowych (al
 - Klucz złożony `(user_id, card_id)` tworzy indeks automatycznie i obsługuje szybki `ON CONFLICT (user_id, card_id) DO UPDATE`.
 - `card_progress_user_due_idx` (`user_id, next_review_at`): przyspiesza zliczanie zaległych fiszek dla użytkownika na Pulpicie i ekranie nauki.
 
-## 6. Diagram ERD (`users`, `decks`, `cards`, `card_progress`, `forum_*`)
+## 6. Model relacyjny: tabela audytu `login_attempts` (bezpieczeństwo / rate limiting)
+
+Encja `login_attempts` rejestruje nieudane próby logowania (bez haseł) do audytu i tymczasowej blokady po przekroczeniu limitu prób.
+
+| Atrybut | Typ PostgreSQL | Reguła / Ograniczenie | Znaczenie |
+| --- | --- | --- | --- |
+| `id` | `BIGINT` | `GENERATED ALWAYS AS IDENTITY PRIMARY KEY` | Identyfikator wpisu |
+| `email` | `VARCHAR(255)` | `NOT NULL` | Znormalizowany adres e-mail podany przy próbie logowania |
+| `ip_address` | `VARCHAR(45)` | `NOT NULL` | Adres IP klienta (IPv4/IPv6) |
+| `attempted_at` | `TIMESTAMPTZ` | `NOT NULL DEFAULT CURRENT_TIMESTAMP` | Moment nieudanej próby |
+
+### Indeksy `login_attempts`
+- `login_attempts_email_ip_time_idx` (`LOWER(email), ip_address, attempted_at DESC`): zliczanie prób dla pary konto + IP w oknie czasowym.
+- `login_attempts_ip_time_idx` (`ip_address, attempted_at DESC`): ochrona przed masowym testowaniem wielu kont z jednego IP.
+
+## 7. Diagram ERD (`users`, `decks`, `cards`, `card_progress`, `forum_*`, `login_attempts`)
 
 ### Wersja ASCII
 
@@ -253,5 +268,11 @@ erDiagram
         varchar_10 last_rating "NOT NULL (again|hard|good|easy)"
         timestamptz last_reviewed_at "NOT NULL"
         timestamptz next_review_at "NOT NULL"
+    }
+    LOGIN_ATTEMPTS {
+        bigint id PK "GENERATED ALWAYS AS IDENTITY"
+        varchar_255 email "NOT NULL"
+        varchar_45 ip_address "NOT NULL"
+        timestamptz attempted_at "NOT NULL DEFAULT CURRENT_TIMESTAMP"
     }
 ```

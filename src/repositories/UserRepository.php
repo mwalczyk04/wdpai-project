@@ -20,10 +20,10 @@ final class UserRepository implements UserRepositoryInterface
     public function findById(int $id): ?User
     {
         $statement = $this->database->prepare(
-            'SELECT id, name, email, password_hash, role, is_blocked, created_at, updated_at
+            "SELECT id, name, email, '' AS password_hash, role, is_blocked, created_at, updated_at
              FROM users
              WHERE id = :id
-             LIMIT 1'
+             LIMIT 1"
         );
         $statement->execute(['id' => $id]);
 
