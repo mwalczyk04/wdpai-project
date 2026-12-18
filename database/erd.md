@@ -1,4 +1,4 @@
-# Model relacyjny i diagram ERD: VocabHub (Forum)
+# Model relacyjny i diagram ERD: VocabHub (SRS + Forum)
 
 ## 1. Model relacyjny: tabela `users`
 
@@ -102,7 +102,26 @@ Indeksy `forum_replies`:
 - `forum_thread_votes`: `thread_id` (`FK -> forum_threads ON DELETE CASCADE`), `user_id` (`FK -> users ON DELETE CASCADE`), `created_at`, klucz główny `PRIMARY KEY (thread_id, user_id)` gwarantuje maksymalnie 1 głos użytkownika na wątek.
 - `forum_reply_votes`: `reply_id` (`FK -> forum_replies ON DELETE CASCADE`), `user_id` (`FK -> users ON DELETE CASCADE`), `created_at`, klucz główny `PRIMARY KEY (reply_id, user_id)` gwarantuje maksymalnie 1 głos użytkownika na odpowiedź.
 
-## 5. Diagram ERD (`users`, `decks`, `cards`, `forum_*`)
+## 5. Model relacyjny: tabela `card_progress` (SRS `N:M` między `users` a `cards`)
+
+Encja `card_progress` przechowuje indywidualny stan powtórek interwałowych (algorytm SM-2) dla pary użytkownik–fiszka.
+
+| Atrybut | Typ PostgreSQL | Reguła / Ograniczenie | Znaczenie |
+| --- | --- | --- | --- |
+| `user_id` | `BIGINT` | `PRIMARY KEY (user_id, card_id)`, `FK -> users(id) ON DELETE CASCADE` | Uczący się użytkownik |
+| `card_id` | `BIGINT` | `PRIMARY KEY (user_id, card_id)`, `FK -> cards(id) ON DELETE CASCADE` | Oceniana fiszka |
+| `repetitions` | `INT` | `NOT NULL DEFAULT 0`, `CHECK (repetitions >= 0)` | Liczba kolejnych poprawnych powtórek |
+| `interval_days` | `INT` | `NOT NULL DEFAULT 0`, `CHECK (interval_days >= 0)` | Bieżący odstęp między powtórkami (w dniach) |
+| `ease_factor` | `NUMERIC(4,2)` | `NOT NULL DEFAULT 2.50`, `CHECK (ease_factor BETWEEN 1.30 AND 4.00)` | Współczynnik łatwości SM-2 |
+| `last_rating` | `VARCHAR(10)` | `NOT NULL`, `CHECK (last_rating IN ('again', 'hard', 'good', 'easy'))` | Ostatnio wybrana ocena trudności |
+| `last_reviewed_at` | `TIMESTAMPTZ` | `NOT NULL DEFAULT CURRENT_TIMESTAMP` | Czas ostatniej powtórki |
+| `next_review_at` | `TIMESTAMPTZ` | `NOT NULL DEFAULT CURRENT_TIMESTAMP` | Planowany termin kolejnej powtórki |
+
+### Indeksy `card_progress`
+- Klucz złożony `(user_id, card_id)` tworzy indeks automatycznie i obsługuje szybki `ON CONFLICT (user_id, card_id) DO UPDATE`.
+- `card_progress_user_due_idx` (`user_id, next_review_at`): przyspiesza zliczanie zaległych fiszek dla użytkownika na Pulpicie i ekranie nauki.
+
+## 6. Diagram ERD (`users`, `decks`, `cards`, `card_progress`, `forum_*`)
 
 ### Wersja ASCII
 
@@ -144,7 +163,8 @@ Indeksy `forum_replies`:
 └──────────────────────────┘    │    body       TEXT               │
                                 └──────────────────────────────────┘
 
-Głosy N:M (PRIMARY KEY na parze ID):
+Głosy i postęp SRS N:M (PRIMARY KEY na parze ID):
+- CARD_PROGRESS      (PK/FK user_id, PK/FK card_id, repetitions, interval_days, ease_factor, last_rating, next_review_at)
 - FORUM_THREAD_VOTES (PK/FK thread_id, PK/FK user_id, created_at)
 - FORUM_REPLY_VOTES  (PK/FK reply_id,  PK/FK user_id, created_at)
 ```
@@ -155,6 +175,8 @@ Głosy N:M (PRIMARY KEY na parze ID):
 erDiagram
     USERS ||--o{ DECKS : owns
     DECKS ||--o{ CARDS : contains
+    USERS ||--o{ CARD_PROGRESS : tracks
+    CARDS ||--o{ CARD_PROGRESS : scheduled_in
     USERS ||--o{ FORUM_THREADS : authors
     USERS ||--o{ FORUM_REPLIES : writes
     FORUM_THREADS ||--o{ FORUM_REPLIES : has
@@ -222,8 +244,14 @@ erDiagram
         bigint user_id PK "FK -> users(id) ON DELETE CASCADE"
         timestamptz created_at "NOT NULL, DEFAULT CURRENT_TIMESTAMP"
     }
+    CARD_PROGRESS {
+        bigint user_id PK "FK -> users(id) ON DELETE CASCADE"
+        bigint card_id PK "FK -> cards(id) ON DELETE CASCADE"
+        int repetitions "NOT NULL DEFAULT 0"
+        int interval_days "NOT NULL DEFAULT 0"
+        numeric ease_factor "NOT NULL DEFAULT 2.50"
+        varchar_10 last_rating "NOT NULL (again|hard|good|easy)"
+        timestamptz last_reviewed_at "NOT NULL"
+        timestamptz next_review_at "NOT NULL"
+    }
 ```
-
-## 6. Kierunek dalszej rozbudowy
-
-- **`users` / `cards` → `card_progress` (`1:N`):** na etapie powtórek interwałowych SRS dojdzie tabela harmonogramu powtórek dla pary użytkownik–fiszka.
