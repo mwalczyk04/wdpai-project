@@ -17,16 +17,16 @@ services:
     ports:
       - "5432:5432"
     environment:
-      POSTGRES_DB: db
-      POSTGRES_USER: docker
-      POSTGRES_PASSWORD: docker
+      POSTGRES_DB: ${DB_NAME:-db}
+      POSTGRES_USER: ${DB_USERNAME:-docker}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-docker}
     networks:
       - pg-network
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./docker/db:/docker-entrypoint-initdb.d
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U docker -d db"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-docker} -d ${DB_NAME:-db}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -38,6 +38,17 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    environment:
+      TZ: ${TZ:-Europe/Warsaw}
+      DB_HOST: ${DB_HOST:-db}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_NAME: ${DB_NAME:-db}
+      DB_USERNAME: ${DB_USERNAME:-docker}
+      DB_PASSWORD: ${DB_PASSWORD:-docker}
+      MAIL_HOST: ${MAIL_HOST:-mailpit}
+      MAIL_PORT: ${MAIL_PORT:-1025}
+      MAIL_FROM: ${MAIL_FROM:-noreply@vocabhub.local}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-VocabHub}
     volumes:
       - .:/app
       - ./docker/php/conf.d/xdebug.ini:/usr/local/etc/php/conf.d/99-xdebug.ini:ro
@@ -57,12 +68,12 @@ services:
   #  networks:
   #    - pg-network
 
-  #mailpit:
-  #  image: axllent/mailpit:latest
-  #  ports:
-  #    - "${MAILPIT_PORT:-8025}:8025"
-  #  networks:
-  #    - pg-network
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "${MAILPIT_PORT:-8025}:8025"
+    networks:
+      - pg-network
 
   pgadmin-wdpai:
     image: dpage/pgadmin4:latest
