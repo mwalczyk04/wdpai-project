@@ -15,7 +15,7 @@ use PDO;
  */
 final class DeckRepository implements DeckRepositoryInterface
 {
-    private const string DECK_COLUMNS = 'id, user_id, title, description, language, cefr_level, status, created_at, updated_at';
+    private const string DECK_COLUMNS = 'id, user_id, title, description, language, cefr_level, status, cover_path, created_at, updated_at';
 
     public function __construct(private PDO $database)
     {
@@ -89,7 +89,7 @@ final class DeckRepository implements DeckRepositoryInterface
             default => 'ORDER BY d.created_at DESC, d.id DESC',
         };
 
-        $sql = 'SELECT d.id, d.user_id, d.title, d.description, d.language, d.cefr_level, d.status, d.created_at, d.updated_at
+        $sql = 'SELECT d.id, d.user_id, d.title, d.description, d.language, d.cefr_level, d.status, d.cover_path, d.created_at, d.updated_at
                 FROM decks d' . $joins;
 
         if ($where !== []) {
@@ -169,8 +169,8 @@ final class DeckRepository implements DeckRepositoryInterface
     public function save(Deck $deck): void
     {
         $statement = $this->database->prepare(
-            'INSERT INTO decks (user_id, title, description, language, cefr_level, status)
-             VALUES (:user_id, :title, :description, :language, :cefr_level, :status)
+            'INSERT INTO decks (user_id, title, description, language, cefr_level, status, cover_path)
+             VALUES (:user_id, :title, :description, :language, :cefr_level, :status, :cover_path)
              RETURNING id'
         );
         $statement->execute([
@@ -180,6 +180,7 @@ final class DeckRepository implements DeckRepositoryInterface
             'language' => $deck->getLanguage(),
             'cefr_level' => $deck->getCefrLevel(),
             'status' => $deck->getStatus(),
+            'cover_path' => $deck->getCoverPath(),
         ]);
 
         $deck->setId((int) $statement->fetchColumn());
@@ -198,6 +199,7 @@ final class DeckRepository implements DeckRepositoryInterface
                  language = :language,
                  cefr_level = :cefr_level,
                  status = :status,
+                 cover_path = :cover_path,
                  updated_at = CURRENT_TIMESTAMP
              WHERE id = :id'
         );
@@ -208,6 +210,7 @@ final class DeckRepository implements DeckRepositoryInterface
             'language' => $deck->getLanguage(),
             'cefr_level' => $deck->getCefrLevel(),
             'status' => $deck->getStatus(),
+            'cover_path' => $deck->getCoverPath(),
         ]);
     }
 
@@ -241,6 +244,7 @@ final class DeckRepository implements DeckRepositoryInterface
             (string) $row['status'],
             new DateTimeImmutable((string) $row['created_at']),
             new DateTimeImmutable((string) $row['updated_at']),
+            $row['cover_path'] === null ? null : (string) $row['cover_path'],
         );
     }
 }

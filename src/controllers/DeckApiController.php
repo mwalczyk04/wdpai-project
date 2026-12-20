@@ -62,6 +62,7 @@ final class DeckApiController extends AppController
                     'cefrLevel' => $deck->getCefrLevel(),
                     'status' => $deck->getStatus(),
                     'statusLabel' => $deck->getStatusLabel(),
+                    'coverPath' => $deck->getCoverPath(),
                     'cardsCount' => $cardsCount,
                     'cardsCountLabel' => Card::formatCount($cardsCount),
                     'dueCount' => $currentUser !== null ? ($dueCounts[$deckId] ?? 0) : null,

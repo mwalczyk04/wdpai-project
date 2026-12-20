@@ -48,6 +48,7 @@ final class Deck
         private string $status,
         private ?DateTimeImmutable $createdAt = null,
         private ?DateTimeImmutable $updatedAt = null,
+        private ?string $coverPath = null,
     ) {
     }
 
@@ -149,6 +150,16 @@ final class Deck
     public function getUpdatedAt(): ?DateTimeImmutable
     {
         return $this->updatedAt;
+    }
+
+    public function getCoverPath(): ?string
+    {
+        return $this->coverPath;
+    }
+
+    public function setCoverPath(?string $coverPath): void
+    {
+        $this->coverPath = $coverPath;
     }
 
     public function getLanguageCode(): string

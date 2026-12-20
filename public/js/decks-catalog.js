@@ -48,6 +48,20 @@
         const article = document.createElement('article');
         article.className = 'card';
 
+        if (typeof deck.coverPath === 'string' && deck.coverPath.startsWith('/uploads/covers/')) {
+            const cover = document.createElement('div');
+            cover.className = 'card-cover';
+
+            const img = document.createElement('img');
+            img.src = deck.coverPath;
+            img.alt = 'Okładka talii ' + String(deck.title || '');
+            img.className = 'card-cover-img';
+            img.loading = 'lazy';
+
+            cover.append(img);
+            article.append(cover);
+        }
+
         const header = document.createElement('header');
         header.className = 'card-tags';
 

@@ -9,6 +9,8 @@ $formAction = (string) ($formAction ?? '/decks/create');
 $cancelUrl = (string) ($cancelUrl ?? '/decks');
 $submitLabel = (string) ($submitLabel ?? 'Zapisz talię');
 $isEdit = !empty($deleteAction);
+$existingCoverPath = is_string($old['cover_path'] ?? null) && $old['cover_path'] !== '' ? $old['cover_path'] : null;
+$removeCoverChecked = !empty($old['remove_cover']);
 
 $cardRows = is_array($old['cards'] ?? null) ? $old['cards'] : [];
 $activeCardsCount = count(array_filter(
@@ -26,7 +28,7 @@ if ($errors === []) {
 }
 ?>
 <main class="container main-content">
-    <form id="deck-form" method="post" action="<?= htmlspecialchars($formAction, ENT_QUOTES, 'UTF-8') ?>">
+    <form id="deck-form" method="post" action="<?= htmlspecialchars($formAction, ENT_QUOTES, 'UTF-8') ?>" enctype="multipart/form-data">
         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string) ($csrfToken ?? ''), ENT_QUOTES, 'UTF-8') ?>">
 
         <div class="deck-create-header">
@@ -114,12 +116,44 @@ if ($errors === []) {
             </div>
 
             <div class="form-field">
-                <span class="field-label">Okładka talii</span>
-                <div class="upload-dropzone">
+                <label for="deck-cover" class="field-label">Okładka talii (opcjonalna)</label>
+                <div class="upload-dropzone" id="cover-dropzone">
+                    <input
+                        type="file"
+                        id="deck-cover"
+                        name="cover"
+                        class="cover-file-input"
+                        accept="image/jpeg,image/png,image/webp"
+                        aria-describedby="deck-cover-error"
+                    >
+                    <div class="cover-preview<?= $existingCoverPath === null ? ' is-hidden' : '' ?>" id="cover-preview" data-existing-src="<?= htmlspecialchars($existingCoverPath ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                        <img
+                            id="cover-preview-img"
+                            src="<?= htmlspecialchars($existingCoverPath ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                            alt="Podgląd okładki talii"
+                            class="cover-preview-img"
+                        >
+                        <p id="cover-file-name" class="cover-file-name"><?= $existingCoverPath !== null ? 'Aktualna okładka' : '' ?></p>
+                    </div>
                     <span class="upload-icon" aria-hidden="true"><i class="fa-regular fa-image"></i></span>
-                    <p class="upload-text">Przeciągnij plik okładki (PNG, JPG do 2MB)</p>
-                    <button type="button" class="btn btn-outline btn-auto">Wybierz plik</button>
+                    <p class="upload-text">Przeciągnij plik okładki (PNG, JPG, WebP do 2 MB)</p>
+                    <div class="cover-actions">
+                        <button type="button" id="choose-cover-btn" class="btn btn-outline btn-auto">Wybierz plik</button>
+                        <button type="button" id="clear-cover-btn" class="btn btn-outline btn-auto is-hidden">Cofnij wybór</button>
+                    </div>
+                    <?php if ($existingCoverPath !== null): ?>
+                        <label class="cover-remove-toggle">
+                            <input
+                                type="checkbox"
+                                id="remove-cover-checkbox"
+                                name="remove_cover"
+                                value="1"<?= $removeCoverChecked ? ' checked' : '' ?>
+                            >
+                            Usuń obecną okładkę
+                        </label>
+                    <?php endif; ?>
                 </div>
+                <p id="deck-cover-error" class="field-error" aria-live="polite"></p>
             </div>
         </section>
 

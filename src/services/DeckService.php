@@ -32,6 +32,7 @@ final class DeckService
         private PDO $database,
         private DeckRepositoryInterface $deckRepository,
         private CardRepositoryInterface $cardRepository,
+        private CoverUploadService $coverUploadService,
     ) {
     }
 
@@ -116,101 +117,140 @@ final class DeckService
 
     /**
      * Validates and persists a new deck along with its submitted cards in one transaction.
+     *
+     * @param array<string, mixed>|null $coverFile
      */
-    public function createDeck(DeckFormDTO $dto, User $owner): Deck
+    public function createDeck(DeckFormDTO $dto, User $owner, ?array $coverFile = null): Deck
     {
         $validated = $this->validateDeckForm($dto);
         $metadata = $validated['metadata'];
         $ownerId = (int) $owner->getId();
+        $newCoverPath = $this->coverUploadService->handleUpload($coverFile);
 
-        /** @var Deck */
-        return $this->runInTransaction(function () use ($ownerId, $metadata, $validated): Deck {
-            $deck = new Deck(
-                null,
-                $ownerId,
-                $metadata->title,
-                $metadata->description,
-                $metadata->language,
-                $metadata->cefrLevel,
-                $metadata->status,
-            );
-            $this->deckRepository->save($deck);
-
-            $deckId = (int) $deck->getId();
-            foreach ($validated['cards'] as $cardData) {
-                $content = $cardData['content'];
-                $card = new Card(
+        try {
+            /** @var Deck */
+            return $this->runInTransaction(function () use ($ownerId, $metadata, $validated, $newCoverPath): Deck {
+                $deck = new Deck(
                     null,
-                    $deckId,
-                    $content->front,
-                    $content->back,
-                    $content->example,
+                    $ownerId,
+                    $metadata->title,
+                    $metadata->description,
+                    $metadata->language,
+                    $metadata->cefrLevel,
+                    $metadata->status,
+                    null,
+                    null,
+                    $newCoverPath,
                 );
-                $this->cardRepository->save($card);
-            }
+                $this->deckRepository->save($deck);
 
-            return $deck;
-        });
+                $deckId = (int) $deck->getId();
+                foreach ($validated['cards'] as $cardData) {
+                    $content = $cardData['content'];
+                    $card = new Card(
+                        null,
+                        $deckId,
+                        $content->front,
+                        $content->back,
+                        $content->example,
+                    );
+                    $this->cardRepository->save($card);
+                }
+
+                return $deck;
+            });
+        } catch (Throwable $exception) {
+            $this->coverUploadService->delete($newCoverPath);
+            throw $exception;
+        }
     }
 
     /**
      * Validates and updates an existing deck and its cards atomically.
+     *
+     * @param array<string, mixed>|null $coverFile
      */
-    public function updateDeck(int $deckId, DeckFormDTO $dto): ?Deck
+    public function updateDeck(int $deckId, DeckFormDTO $dto, ?array $coverFile = null): ?Deck
     {
         $deck = $this->deckRepository->find($deckId);
         if ($deck === null) {
             return null;
         }
 
+        $previousCoverPath = $deck->getCoverPath();
         $validated = $this->validateDeckForm($dto);
+        $uploadedCoverPath = $this->coverUploadService->handleUpload($coverFile);
+
+        if ($uploadedCoverPath !== null) {
+            $nextCoverPath = $uploadedCoverPath;
+        } elseif ($dto->removeCover) {
+            $nextCoverPath = null;
+        } else {
+            $nextCoverPath = $previousCoverPath;
+        }
+
         $deck->applyMetadata($validated['metadata']);
+        $deck->setCoverPath($nextCoverPath);
 
-        /** @var Deck */
-        return $this->runInTransaction(function () use ($deck, $deckId, $validated): Deck {
-            $this->deckRepository->update($deck);
+        try {
+            /** @var Deck $savedDeck */
+            $savedDeck = $this->runInTransaction(function () use ($deck, $deckId, $validated): Deck {
+                $this->deckRepository->update($deck);
 
-            foreach ($validated['deleteIds'] as $deleteId) {
-                $this->cardRepository->deleteByIdAndDeckId($deleteId, $deckId);
-            }
+                foreach ($validated['deleteIds'] as $deleteId) {
+                    $this->cardRepository->deleteByIdAndDeckId($deleteId, $deckId);
+                }
 
-            foreach ($validated['cards'] as $cardData) {
-                $content = $cardData['content'];
-                $cardId = $cardData['id'];
+                foreach ($validated['cards'] as $cardData) {
+                    $content = $cardData['content'];
+                    $cardId = $cardData['id'];
 
-                if ($cardId !== null) {
+                    if ($cardId !== null) {
+                        $card = new Card(
+                            $cardId,
+                            $deckId,
+                            $content->front,
+                            $content->back,
+                            $content->example,
+                        );
+                        $this->cardRepository->update($card);
+                        continue;
+                    }
+
                     $card = new Card(
-                        $cardId,
+                        null,
                         $deckId,
                         $content->front,
                         $content->back,
                         $content->example,
                     );
-                    $this->cardRepository->update($card);
-                    continue;
+                    $this->cardRepository->save($card);
                 }
 
-                $card = new Card(
-                    null,
-                    $deckId,
-                    $content->front,
-                    $content->back,
-                    $content->example,
-                );
-                $this->cardRepository->save($card);
-            }
+                return $deck;
+            });
+        } catch (Throwable $exception) {
+            $this->coverUploadService->delete($uploadedCoverPath);
+            throw $exception;
+        }
 
-            return $deck;
-        });
+        if ($previousCoverPath !== null && $previousCoverPath !== $nextCoverPath) {
+            $this->coverUploadService->delete($previousCoverPath);
+        }
+
+        return $savedDeck;
     }
 
     public function deleteDeck(int $deckId): bool
     {
-        if ($this->deckRepository->find($deckId) === null) {
+        $deck = $this->deckRepository->find($deckId);
+        if ($deck === null) {
             return false;
         }
 
+        $coverPath = $deck->getCoverPath();
         $this->deckRepository->delete($deckId);
+        $this->coverUploadService->delete($coverPath);
 
         return true;
     }

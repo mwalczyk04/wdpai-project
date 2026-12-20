@@ -14,6 +14,7 @@ use App\Service\CsrfService;
 use App\Service\DeckService;
 use App\Service\SrsService;
 use PDOException;
+use RuntimeException;
 
 /**
  * Handles HTTP requests for deck catalog, details, creation, editing, and deletion.
@@ -103,6 +104,7 @@ final class DeckController extends AppController
 
         $dto = $this->extractDeckFormDto($_POST);
         $old = $this->dtoToOldFormData($dto);
+        $coverFile = is_array($_FILES['cover'] ?? null) ? $_FILES['cover'] : null;
 
         if (!$this->hasValidCsrf($formConfig['csrfKey'])) {
             http_response_code(403);
@@ -115,10 +117,19 @@ final class DeckController extends AppController
         }
 
         try {
-            $this->deckService->createDeck($dto, $user);
+            $this->deckService->createDeck($dto, $user, $coverFile);
         } catch (ValidationException $exception) {
             http_response_code(422);
             $this->renderDeckForm($formConfig, $exception->getErrors(), $old);
+            return;
+        } catch (RuntimeException $exception) {
+            error_log('Deck cover upload error: ' . $exception->getMessage());
+            http_response_code(500);
+            $this->renderDeckForm(
+                $formConfig,
+                ['Nie udało się zapisać okładki talii. Spróbuj ponownie.'],
+                $old,
+            );
             return;
         } catch (PDOException $exception) {
             error_log('Deck create error: ' . $exception->getMessage());
@@ -161,7 +172,8 @@ final class DeckController extends AppController
         }
 
         $dto = $this->extractDeckFormDto($_POST);
-        $old = $this->dtoToOldFormData($dto);
+        $old = $this->dtoToOldFormData($dto, $deck->getCoverPath());
+        $coverFile = is_array($_FILES['cover'] ?? null) ? $_FILES['cover'] : null;
 
         if (!$this->hasValidCsrf($formConfig['csrfKey'])) {
             http_response_code(403);
@@ -174,10 +186,19 @@ final class DeckController extends AppController
         }
 
         try {
-            $updated = $this->deckService->updateDeck($id, $dto);
+            $updated = $this->deckService->updateDeck($id, $dto, $coverFile);
         } catch (ValidationException $exception) {
             http_response_code(422);
             $this->renderDeckForm($formConfig, $exception->getErrors(), $old);
+            return;
+        } catch (RuntimeException $exception) {
+            error_log('Deck cover upload error: ' . $exception->getMessage());
+            http_response_code(500);
+            $this->renderDeckForm(
+                $formConfig,
+                ['Nie udało się zapisać okładki talii. Spróbuj ponownie.'],
+                $old,
+            );
             return;
         } catch (PDOException $exception) {
             error_log('Deck update error: ' . $exception->getMessage());
@@ -293,6 +314,8 @@ final class DeckController extends AppController
      *     language: string,
      *     cefr_level: string,
      *     status: string,
+     *     cover_path: ?string,
+     *     remove_cover: bool,
      *     cards: list<array{id: ?int, front: string, back: string, example: string, delete: bool}>
      * }
      */
@@ -315,6 +338,8 @@ final class DeckController extends AppController
             'language' => $deck->getLanguage(),
             'cefr_level' => $deck->getCefrLevel(),
             'status' => $deck->getStatus(),
+            'cover_path' => $deck->getCoverPath(),
+            'remove_cover' => false,
             'cards' => $cardRows,
         ];
     }
@@ -380,6 +405,7 @@ final class DeckController extends AppController
             (string) ($input['cefr_level'] ?? 'A1'),
             (string) ($input['status'] ?? 'published'),
             $cards,
+            !empty($input['remove_cover']),
         );
     }
 
@@ -390,10 +416,12 @@ final class DeckController extends AppController
      *     language: string,
      *     cefr_level: string,
      *     status: string,
+     *     cover_path: ?string,
+     *     remove_cover: bool,
      *     cards: list<array{id: ?int, front: string, back: string, example: string, delete: bool}>
      * }
      */
-    private function dtoToOldFormData(DeckFormDTO $dto): array
+    private function dtoToOldFormData(DeckFormDTO $dto, ?string $coverPath = null): array
     {
         return [
             'title' => $dto->title,
@@ -401,6 +429,8 @@ final class DeckController extends AppController
             'language' => $dto->language,
             'cefr_level' => $dto->cefrLevel,
             'status' => $dto->status,
+            'cover_path' => $coverPath,
+            'remove_cover' => $dto->removeCover,
             'cards' => array_map(
                 static fn (CardInputDTO $card): array => [
                     'id' => $card->id,
@@ -423,6 +453,8 @@ final class DeckController extends AppController
      *     language?: string,
      *     cefr_level?: string,
      *     status?: string,
+     *     cover_path?: ?string,
+     *     remove_cover?: bool,
      *     cards?: list<array{id: ?int, front: string, back: string, example: string, delete: bool}>
      * } $old
      */
@@ -434,6 +466,8 @@ final class DeckController extends AppController
             'language' => 'en',
             'cefr_level' => 'A1',
             'status' => 'published',
+            'cover_path' => null,
+            'remove_cover' => false,
             'cards' => [],
         ];
 

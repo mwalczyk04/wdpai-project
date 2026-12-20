@@ -32,6 +32,7 @@ Encja `decks` reprezentuje pojedynczą talię fiszek należącą do konkretnego 
 | `language` | `VARCHAR(10)` | `NOT NULL`, `CHECK (language IN ('en', 'es', 'de', 'it', 'fr'))` | Kod nauczanego języka |
 | `cefr_level` | `VARCHAR(2)` | `NOT NULL DEFAULT 'A1'`, `CHECK (cefr_level IN ('A1', 'A2', 'B1', 'B2', 'C1', 'C2'))` | Poziom zaawansowania CEFR |
 | `status` | `VARCHAR(20)` | `NOT NULL DEFAULT 'published'`, `CHECK (status IN ('draft', 'published', 'archived'))` | Etap publikacji talii |
+| `cover_path` | `VARCHAR(255)` | `NULL` | Opcjonalna względna ścieżka do okładki (`/uploads/covers/...`) |
 | `created_at` | `TIMESTAMPTZ` | `NOT NULL DEFAULT CURRENT_TIMESTAMP` | Moment utworzenia rekordu |
 | `updated_at` | `TIMESTAMPTZ` | `NOT NULL DEFAULT CURRENT_TIMESTAMP` | Moment ostatniej modyfikacji |
 
@@ -164,8 +165,9 @@ Encja `login_attempts` rejestruje nieudane próby logowania (bez haseł) do audy
 │    status     VARCHAR    │    │    body       TEXT               │
 │    language   VARCHAR    │    │    language   VARCHAR(10)        │
 │    cefr_level VARCHAR(2) │    │    category   VARCHAR(20)        │
-└──────────┬───────────────┘    │    is_pinned  BOOLEAN            │
-           │ 1                  │    is_locked  BOOLEAN            │
+│    cover_path VARCHAR    │    │    is_pinned  BOOLEAN            │
+└──────────┬───────────────┘    │    is_locked  BOOLEAN            │
+           │ 1                  └─────────┬────────────────────────┘
            │ N (CASCADE)        └─────────┬────────────────────────┘
 ┌──────────▼───────────────┐              │ 1
 │          CARDS           │              │ N (CASCADE)
@@ -217,6 +219,7 @@ erDiagram
         varchar_10 language "NOT NULL, CHECK (en|es|de|it|fr)"
         varchar_2 cefr_level "NOT NULL, DEFAULT 'A1', CHECK (A1..C2)"
         varchar_20 status "NOT NULL, DEFAULT 'published', CHECK (draft|published|archived)"
+        varchar_255 cover_path "NULL"
         timestamptz created_at "NOT NULL, DEFAULT CURRENT_TIMESTAMP"
         timestamptz updated_at "NOT NULL, DEFAULT CURRENT_TIMESTAMP"
     }

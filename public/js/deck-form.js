@@ -414,6 +414,164 @@
         updateCardsCount();
     }
 
+    const COVER_MAX_BYTES = 2 * 1024 * 1024;
+    const COVER_ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+    function initCoverUpload() {
+        const input = document.getElementById('deck-cover');
+        const dropzone = document.getElementById('cover-dropzone');
+        const chooseBtn = document.getElementById('choose-cover-btn');
+        const clearBtn = document.getElementById('clear-cover-btn');
+        const preview = document.getElementById('cover-preview');
+        const previewImg = document.getElementById('cover-preview-img');
+        const fileNameEl = document.getElementById('cover-file-name');
+        const errorEl = document.getElementById('deck-cover-error');
+        const removeCheckbox = document.getElementById('remove-cover-checkbox');
+
+        if (!input || !dropzone || !preview || !previewImg) {
+            return;
+        }
+
+        const existingSrc = preview.dataset.existingSrc || '';
+        let objectUrl = null;
+
+        const revokeObjectUrl = () => {
+            if (objectUrl !== null) {
+                URL.revokeObjectURL(objectUrl);
+                objectUrl = null;
+            }
+        };
+
+        const setCoverError = (message) => {
+            if (errorEl) {
+                errorEl.textContent = message;
+            }
+            input.setAttribute('aria-invalid', message !== '' ? 'true' : 'false');
+            dropzone.classList.toggle('is-invalid', message !== '');
+        };
+
+        const syncExistingPreview = () => {
+            revokeObjectUrl();
+            if (clearBtn) {
+                clearBtn.classList.add('is-hidden');
+            }
+
+            if (existingSrc !== '' && !(removeCheckbox && removeCheckbox.checked)) {
+                previewImg.src = existingSrc;
+                preview.classList.remove('is-hidden');
+                if (fileNameEl) {
+                    fileNameEl.textContent = 'Aktualna okładka';
+                }
+            } else {
+                previewImg.removeAttribute('src');
+                preview.classList.add('is-hidden');
+                if (fileNameEl) {
+                    fileNameEl.textContent = '';
+                }
+            }
+        };
+
+        const applySelectedFile = (file) => {
+            if (!file) {
+                syncExistingPreview();
+                setCoverError('');
+                return;
+            }
+
+            if (!COVER_ALLOWED_TYPES.includes(file.type)) {
+                input.value = '';
+                syncExistingPreview();
+                setCoverError('Dozwolone formaty okładki to PNG, JPG i WebP.');
+                return;
+            }
+
+            if (file.size <= 0 || file.size > COVER_MAX_BYTES) {
+                input.value = '';
+                syncExistingPreview();
+                setCoverError('Okładka może mieć maksymalnie 2 MB.');
+                return;
+            }
+
+            setCoverError('');
+            revokeObjectUrl();
+            objectUrl = URL.createObjectURL(file);
+            previewImg.src = objectUrl;
+            preview.classList.remove('is-hidden');
+            if (fileNameEl) {
+                fileNameEl.textContent = file.name;
+            }
+            if (clearBtn) {
+                clearBtn.classList.remove('is-hidden');
+            }
+            if (removeCheckbox) {
+                removeCheckbox.checked = false;
+            }
+        };
+
+        if (chooseBtn) {
+            chooseBtn.addEventListener('click', () => input.click());
+        }
+
+        if (clearBtn) {
+            clearBtn.addEventListener('click', () => {
+                input.value = '';
+                setCoverError('');
+                syncExistingPreview();
+            });
+        }
+
+        input.addEventListener('change', () => {
+            applySelectedFile(input.files && input.files[0] ? input.files[0] : null);
+        });
+
+        if (removeCheckbox) {
+            removeCheckbox.addEventListener('change', () => {
+                if (removeCheckbox.checked) {
+                    input.value = '';
+                    setCoverError('');
+                }
+                syncExistingPreview();
+            });
+        }
+
+        const preventDragDefaults = (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+        };
+
+        for (const eventName of ['dragenter', 'dragover']) {
+            dropzone.addEventListener(eventName, (event) => {
+                preventDragDefaults(event);
+                dropzone.classList.add('is-dragover');
+            });
+        }
+
+        for (const eventName of ['dragleave', 'drop']) {
+            dropzone.addEventListener(eventName, (event) => {
+                preventDragDefaults(event);
+                dropzone.classList.remove('is-dragover');
+            });
+        }
+
+        dropzone.addEventListener('drop', (event) => {
+            const files = event.dataTransfer && event.dataTransfer.files ? event.dataTransfer.files : null;
+            if (!files || files.length === 0) {
+                return;
+            }
+
+            if (typeof DataTransfer !== 'undefined') {
+                const transfer = new DataTransfer();
+                transfer.items.add(files[0]);
+                input.files = transfer.files;
+            }
+            applySelectedFile(files[0]);
+        });
+
+        window.addEventListener('beforeunload', revokeObjectUrl);
+        syncExistingPreview();
+    }
+
     initConfirmForms();
+    initCoverUpload();
     initDeckForm();
 })();

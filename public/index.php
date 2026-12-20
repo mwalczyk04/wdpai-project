@@ -21,6 +21,7 @@ use App\Repository\LoginAttemptRepository;
 use App\Repository\UserRepository;
 use App\Routing;
 use App\Service\AuthService;
+use App\Service\CoverUploadService;
 use App\Service\CsrfService;
 use App\Service\DeckService;
 use App\Service\ForumService;
@@ -93,6 +94,7 @@ if (session_status() === PHP_SESSION_NONE) {
 
 $database = new Database();
 $csrfService = new CsrfService();
+$coverUploadService = new CoverUploadService();
 $pdo = null;
 $userRepository = null;
 $authService = null;
@@ -124,13 +126,14 @@ $getAuthService = static function () use ($getConnection, $getUserRepository, &$
     return $authService;
 };
 
-$createDeckService = static function () use ($getConnection): DeckService {
+$createDeckService = static function () use ($getConnection, $coverUploadService): DeckService {
     $connection = $getConnection();
 
     return new DeckService(
         $connection,
         new DeckRepository($connection),
         new CardRepository($connection),
+        $coverUploadService,
     );
 };
 

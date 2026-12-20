@@ -17,6 +17,7 @@ final class DeckFormDTO
         public string $cefrLevel,
         public string $status,
         public array $cards = [],
+        public bool $removeCover = false,
     ) {
     }
 }

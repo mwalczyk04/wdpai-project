@@ -103,6 +103,17 @@ $isLoggedIn = ($currentUser ?? null) instanceof User;
                     $cardsCount = (int) ($cardCounts[$deckId] ?? 0);
                     ?>
                     <article class="card">
+                        <?php $coverPath = $deck->getCoverPath(); ?>
+                        <?php if ($coverPath !== null && str_starts_with($coverPath, '/uploads/covers/')): ?>
+                            <div class="card-cover">
+                                <img
+                                    src="<?= htmlspecialchars($coverPath, ENT_QUOTES, 'UTF-8') ?>"
+                                    alt="Okładka talii <?= htmlspecialchars($deck->getTitle(), ENT_QUOTES, 'UTF-8') ?>"
+                                    class="card-cover-img"
+                                    loading="lazy"
+                                >
+                            </div>
+                        <?php endif; ?>
                         <header class="card-tags">
                             <span class="badge"><?= htmlspecialchars($deck->getLanguageCode(), ENT_QUOTES, 'UTF-8') ?></span>
                             <span class="badge">Poziom <?= htmlspecialchars($deck->getCefrLevel(), ENT_QUOTES, 'UTF-8') ?></span>
