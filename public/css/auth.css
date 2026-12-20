@@ -135,6 +135,16 @@
   color: #34d399;
 }
 
+.auth-banner-warning {
+  background-color: color-mix(in srgb, #f59e0b 14%, var(--color-surface));
+  border-color: color-mix(in srgb, #f59e0b 40%, var(--color-border));
+  color: #b45309;
+}
+
+[data-theme="dark"] .auth-banner-warning {
+  color: #fbbf24;
+}
+
 .auth-card .form-errors {
   margin-bottom: 0;
 }

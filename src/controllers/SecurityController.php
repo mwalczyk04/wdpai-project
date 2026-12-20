@@ -8,7 +8,9 @@ use App\Exception\TooManyRequestsException;
 use App\Exception\ValidationException;
 use App\Service\AuthService;
 use App\Service\CsrfService;
+use App\Service\MailService;
 use PDOException;
+use RuntimeException;
 
 /**
  * Handles login, registration, and logout workflows.
@@ -22,6 +24,7 @@ final class SecurityController extends AppController
     public function __construct(
         AuthService $authService,
         CsrfService $csrfService,
+        private MailService $mailer,
     ) {
         parent::__construct($authService, $csrfService);
     }
@@ -33,9 +36,19 @@ final class SecurityController extends AppController
         }
 
         if (!$this->isPost()) {
+            $success = $this->authService?->consumeFlash('auth_success');
+            if ($success === null && ($_GET['registered'] ?? '') === '1') {
+                $success = 'Konto zostało utworzone. Możesz się zalogować.';
+            }
+
+            $warning = (($_GET['mail'] ?? '') === 'failed')
+                ? 'Nie udało się wysłać wiadomości powitalnej.'
+                : null;
+
             $this->renderAuth('login', 'VocabHub — Logowanie', [
                 'csrfToken' => $this->csrfService?->getToken(self::LOGIN_CSRF_KEY) ?? '',
-                'success' => $this->authService?->consumeFlash('auth_success'),
+                'success' => $success,
+                'warning' => $warning,
                 'notice' => $this->authService?->consumeFlash('auth_notice'),
                 'old' => ['email' => ''],
                 'errors' => [],
@@ -146,8 +159,15 @@ final class SecurityController extends AppController
             return;
         }
 
-        $this->authService?->setFlash('auth_success', 'Konto zostało utworzone. Możesz się zalogować.');
-        $this->redirect('/login');
+        try {
+            $this->mailer->sendWelcomeEmail($email, $name);
+            $mailStatus = 'sent';
+        } catch (RuntimeException $exception) {
+            error_log('Welcome email error: ' . $exception->getMessage());
+            $mailStatus = 'failed';
+        }
+
+        $this->redirect('/login?registered=1&mail=' . $mailStatus);
     }
 
     public function logout(): void

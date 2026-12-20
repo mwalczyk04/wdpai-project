@@ -2,6 +2,7 @@
 $old = is_array($old ?? null) ? $old : [];
 $errors = is_array($errors ?? null) ? $errors : [];
 $success = is_string($success ?? null) ? $success : null;
+$warning = is_string($warning ?? null) && $warning !== '' ? $warning : null;
 $notice = is_string($notice ?? null) ? $notice : null;
 ?>
 <main class="auth-page">
@@ -20,6 +21,12 @@ $notice = is_string($notice ?? null) ? $notice : null;
             <?php if ($success !== null): ?>
                 <div class="auth-banner auth-banner-success" role="status">
                     <?= htmlspecialchars($success, ENT_QUOTES, 'UTF-8') ?>
+                </div>
+            <?php endif; ?>
+
+            <?php if ($warning !== null): ?>
+                <div class="auth-banner auth-banner-warning" role="status">
+                    <?= htmlspecialchars($warning, ENT_QUOTES, 'UTF-8') ?>
                 </div>
             <?php endif; ?>
 

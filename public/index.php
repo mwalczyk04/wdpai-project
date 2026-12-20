@@ -24,6 +24,7 @@ use App\Service\AuthService;
 use App\Service\CsrfService;
 use App\Service\DeckService;
 use App\Service\ForumService;
+use App\Service\MailService;
 use App\Service\SrsService;
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
@@ -203,6 +204,7 @@ $routing->registerControllerFactory(
     static fn (): SecurityController => new SecurityController(
         $getAuthService(),
         $csrfService,
+        new MailService(),
     ),
 );
 $routing->registerControllerFactory(
