@@ -12,6 +12,7 @@ Encja `users` przechowuje konta użytkowników i administratorów aplikacji Voca
 | `password_hash` | `VARCHAR(255)` | `NOT NULL` | Skrót hasła utworzony przez `password_hash()` |
 | `role` | `VARCHAR(20)` | `NOT NULL DEFAULT 'USER'`, `CHECK (role IN ('USER', 'ADMIN'))` | Rola określająca uprawnienia w systemie |
 | `is_blocked` | `BOOLEAN` | `NOT NULL DEFAULT FALSE` | Flaga blokady logowania i aktywnej sesji konta |
+| `last_reminder_sent_on` | `DATE` | `NULL` | Data ostatniego wysłanego przypomnienia SRS (maks. 1/dzień) |
 | `created_at` | `TIMESTAMPTZ` | `NOT NULL DEFAULT CURRENT_TIMESTAMP` | Moment utworzenia konta |
 | `updated_at` | `TIMESTAMPTZ` | `NOT NULL DEFAULT CURRENT_TIMESTAMP` | Moment ostatniej modyfikacji konta |
 
@@ -151,6 +152,7 @@ Encja `login_attempts` rejestruje nieudane próby logowania (bez haseł) do audy
 │     password_hash  VARCHAR(255)  NOT NULL              │
 │     role           VARCHAR(20)   NOT NULL DEFAULT USER │
 │     is_blocked     BOOLEAN       NOT NULL DEFAULT FALSE│
+│     last_reminder_sent_on DATE   NULL                  │
 │     created_at     TIMESTAMPTZ   NOT NULL              │
 │     updated_at     TIMESTAMPTZ   NOT NULL              │
 └──────────┬──────────────────────────────┬──────────────┘
@@ -208,6 +210,7 @@ erDiagram
         varchar_255 password_hash "NOT NULL"
         varchar_20 role "NOT NULL, DEFAULT 'USER', CHECK (USER|ADMIN)"
         boolean is_blocked "NOT NULL, DEFAULT FALSE"
+        date last_reminder_sent_on "NULL"
         timestamptz created_at "NOT NULL, DEFAULT CURRENT_TIMESTAMP"
         timestamptz updated_at "NOT NULL, DEFAULT CURRENT_TIMESTAMP"
     }

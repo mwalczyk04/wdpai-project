@@ -25,4 +25,9 @@ interface CardProgressRepositoryInterface
      * @return array<int, int> Keyed by deck_id
      */
     public function countDueByUserAndDeckIds(int $userId, array $deckIds): array;
+
+    /**
+     * @return list<array{userId: int, name: string, email: string, dueCount: int}>
+     */
+    public function findUsersWithDueCards(string $todayDate, bool $ignoreSentToday = false): array;
 }

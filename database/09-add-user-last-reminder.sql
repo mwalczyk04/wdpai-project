@@ -1,0 +1,6 @@
+BEGIN;
+
+ALTER TABLE users
+    ADD COLUMN IF NOT EXISTS last_reminder_sent_on DATE NULL;
+
+COMMIT;

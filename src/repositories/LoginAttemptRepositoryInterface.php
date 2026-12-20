@@ -22,4 +22,6 @@ interface LoginAttemptRepositoryInterface
     public function recordFailure(string $email, string $ipAddress): void;
 
     public function clearFailures(string $email, string $ipAddress): void;
+
+    public function deleteOlderThan(int $maxAgeSeconds): int;
 }

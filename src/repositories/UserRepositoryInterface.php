@@ -22,5 +22,7 @@ interface UserRepositoryInterface
 
     public function setBlocked(int $id, bool $isBlocked): bool;
 
+    public function markReminderSentOn(int $userId, string $date): void;
+
     public function delete(int $id): bool;
 }

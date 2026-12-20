@@ -32,19 +32,8 @@ final class MailService
 
     public function sendWelcomeEmail(string $to, string $fullName): void
     {
-        $recipient = trim($to);
-        if (
-            filter_var($recipient, FILTER_VALIDATE_EMAIL) === false
-            || str_contains($recipient, "\r")
-            || str_contains($recipient, "\n")
-        ) {
-            throw new RuntimeException('Nieprawidłowy adres odbiorcy.');
-        }
-
-        $safeName = trim(str_replace(["\r", "\n"], ' ', $fullName));
-        if ($safeName === '') {
-            $safeName = 'Użytkowniku';
-        }
+        $recipient = $this->validateRecipient($to);
+        $safeName = $this->sanitizeName($fullName);
 
         $subject = 'Witaj w VocabHub!';
         $body = "Cześć {$safeName},\r\n\r\n"
@@ -54,6 +43,60 @@ final class MailService
             . 'Zespół VocabHub';
 
         $this->send($recipient, $subject, $body);
+    }
+
+    public function sendDailyReminderEmail(string $to, string $fullName, int $dueCardsCount): void
+    {
+        $recipient = $this->validateRecipient($to);
+        $safeName = $this->sanitizeName($fullName);
+        $countLabel = self::formatCardsCount($dueCardsCount);
+
+        $subject = 'VocabHub — masz fiszki do powtórki dzisiaj';
+        $body = "Cześć {$safeName},\r\n\r\n"
+            . "Masz {$countLabel} do powtórki w VocabHub.\r\n"
+            . "Zaloguj się i poświęć chwilę na krótką sesję SRS.\r\n\r\n"
+            . "Pozdrawiamy,\r\n"
+            . 'Zespół VocabHub';
+
+        $this->send($recipient, $subject, $body);
+    }
+
+    private function validateRecipient(string $to): string
+    {
+        $recipient = trim($to);
+        if (
+            filter_var($recipient, FILTER_VALIDATE_EMAIL) === false
+            || str_contains($recipient, "\r")
+            || str_contains($recipient, "\n")
+        ) {
+            throw new RuntimeException('Nieprawidłowy adres odbiorcy.');
+        }
+
+        return $recipient;
+    }
+
+    private function sanitizeName(string $fullName): string
+    {
+        $safeName = trim(str_replace(["\r", "\n"], ' ', $fullName));
+
+        return $safeName === '' ? 'Użytkowniku' : $safeName;
+    }
+
+    private static function formatCardsCount(int $count): string
+    {
+        $abs = abs($count);
+        $lastTwo = $abs % 100;
+        $lastOne = $abs % 10;
+
+        if ($abs === 1) {
+            $word = 'fiszka';
+        } elseif ($lastOne >= 2 && $lastOne <= 4 && ($lastTwo < 12 || $lastTwo > 14)) {
+            $word = 'fiszki';
+        } else {
+            $word = 'fiszek';
+        }
+
+        return "{$count} {$word}";
     }
 
     private function send(string $to, string $subject, string $body): void

@@ -5,6 +5,7 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 WORKDIR /app
 
 RUN apk add --no-cache \
+        tzdata \
         zlib \
         libzip \
         libpng \
@@ -35,6 +36,7 @@ RUN { \
       echo 'upload_max_filesize = 512M'; \
       echo 'post_max_size = 512M'; \
       echo 'max_file_uploads = 20'; \
+      echo 'date.timezone = Europe/Warsaw'; \
     } > /usr/local/etc/php/conf.d/mealplanner.ini
 
 COPY . .

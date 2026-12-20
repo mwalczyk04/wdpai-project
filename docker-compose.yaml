@@ -75,6 +75,33 @@ services:
     networks:
       - pg-network
 
+  cron:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    environment:
+      TZ: ${TZ:-Europe/Warsaw}
+      DB_HOST: ${DB_HOST:-db}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_NAME: ${DB_NAME:-db}
+      DB_USERNAME: ${DB_USERNAME:-docker}
+      DB_PASSWORD: ${DB_PASSWORD:-docker}
+      MAIL_HOST: ${MAIL_HOST:-mailpit}
+      MAIL_PORT: ${MAIL_PORT:-1025}
+      MAIL_FROM: ${MAIL_FROM:-noreply@vocabhub.local}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-VocabHub}
+    volumes:
+      - .:/app
+      - ./docker/cron/crontab:/etc/cron-vocabhub:ro
+    command: ["sh", "-c", "tr -d '\\r' < /etc/cron-vocabhub > /etc/crontabs/root && chmod 600 /etc/crontabs/root && exec crond -f -l 2"]
+    networks:
+      - pg-network
+
   pgadmin-wdpai:
     image: dpage/pgadmin4:latest
     container_name: ${PGADMIN_CONTAINER_NAME:-pg-admin}

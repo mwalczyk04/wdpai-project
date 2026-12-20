@@ -91,6 +91,18 @@ final class UserRepository implements UserRepositoryInterface
         return $statement->rowCount() === 1;
     }
 
+    public function markReminderSentOn(int $userId, string $date): void
+    {
+        $statement = $this->database->prepare(
+            'UPDATE users
+             SET last_reminder_sent_on = CAST(:sent_date AS DATE)
+             WHERE id = :id'
+        );
+        $statement->bindValue('id', $userId, PDO::PARAM_INT);
+        $statement->bindValue('sent_date', $date);
+        $statement->execute();
+    }
+
     public function delete(int $id): bool
     {
         $statement = $this->database->prepare(

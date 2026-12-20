@@ -87,6 +87,21 @@ final class LoginAttemptRepository implements LoginAttemptRepositoryInterface
         ]);
     }
 
+    public function deleteOlderThan(int $maxAgeSeconds): int
+    {
+        $cutoff = (new DateTimeImmutable())->modify('-' . max(1, $maxAgeSeconds) . ' seconds');
+
+        $statement = $this->database->prepare(
+            'DELETE FROM login_attempts
+             WHERE attempted_at < :cutoff'
+        );
+        $statement->execute([
+            'cutoff' => $cutoff->format(DATE_ATOM),
+        ]);
+
+        return $statement->rowCount();
+    }
+
     /**
      * @param array<string, mixed>|false $row
      * @return array{count: int, retryAfterSeconds: int}

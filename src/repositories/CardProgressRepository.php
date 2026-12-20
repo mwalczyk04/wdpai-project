@@ -138,6 +138,53 @@ final class CardProgressRepository implements CardProgressRepositoryInterface
         return $counts;
     }
 
+    /**
+     * @return list<array{userId: int, name: string, email: string, dueCount: int}>
+     */
+    public function findUsersWithDueCards(string $todayDate, bool $ignoreSentToday = false): array
+    {
+        $statement = $this->database->prepare(
+            "WITH due_cards AS (
+                SELECT cp.user_id, cp.card_id
+                FROM card_progress cp
+                INNER JOIN cards c ON c.id = cp.card_id
+                INNER JOIN decks d ON d.id = c.deck_id
+                WHERE d.status <> 'archived'
+                  AND cp.next_review_at <= CURRENT_TIMESTAMP
+                UNION
+                SELECT d.user_id, c.id AS card_id
+                FROM decks d
+                INNER JOIN cards c ON c.deck_id = d.id
+                LEFT JOIN card_progress cp
+                    ON cp.card_id = c.id AND cp.user_id = d.user_id
+                WHERE d.status <> 'archived'
+                  AND cp.card_id IS NULL
+            )
+            SELECT u.id AS user_id, u.name, u.email, COUNT(dc.card_id)::int AS due_count
+            FROM users u
+            INNER JOIN due_cards dc ON dc.user_id = u.id
+            WHERE u.is_blocked = FALSE
+              AND (:force = 1 OR u.last_reminder_sent_on IS DISTINCT FROM CAST(:today AS DATE))
+            GROUP BY u.id, u.name, u.email
+            ORDER BY u.id ASC"
+        );
+        $statement->bindValue('force', $ignoreSentToday ? 1 : 0, PDO::PARAM_INT);
+        $statement->bindValue('today', $todayDate);
+        $statement->execute();
+
+        $results = [];
+        foreach ($statement->fetchAll() as $row) {
+            $results[] = [
+                'userId' => (int) $row['user_id'],
+                'name' => (string) $row['name'],
+                'email' => (string) $row['email'],
+                'dueCount' => (int) $row['due_count'],
+            ];
+        }
+
+        return $results;
+    }
+
     /** @param array<string, mixed> $row */
     private function mapRow(array $row): CardProgress
     {
