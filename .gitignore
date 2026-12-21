@@ -5,6 +5,7 @@
 vendor/
 node_modules/
 docker/data/
+*.log
 /vendor/
 public/uploads/covers/*
 !public/uploads/covers/.gitkeep

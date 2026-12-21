@@ -78,7 +78,9 @@ set_exception_handler(static function (Throwable $exception): never {
     exit;
 });
 
-$isHttps = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+$forwardedProto = strtolower(trim((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')));
+$isHttps = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+    || $forwardedProto === 'https';
 
 session_set_cookie_params([
     'lifetime' => 0,
