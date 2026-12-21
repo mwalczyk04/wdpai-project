@@ -24,6 +24,8 @@ $threadLanguageLabel = $translator->getLanguageLabel($thread->getLanguage());
 $threadCategoryLabel = $translator->getCategoryLabel($thread->getCategory());
 ?>
 <main
+    id="main-content"
+    tabindex="-1"
     class="container main-content"
     data-forum-thread
     data-vote-csrf-token="<?= htmlspecialchars($voteCsrfToken, ENT_QUOTES, 'UTF-8') ?>"

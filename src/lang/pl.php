@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     // Nawigacja i nagłówek
+    'nav.skip_to_content' => 'Przejdź do treści',
     'nav.aria_label' => 'Główna nawigacja',
     'nav.home' => 'Pulpit',
     'nav.decks' => 'Talie',

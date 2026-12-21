@@ -2,7 +2,7 @@
 $old = is_array($old ?? null) ? $old : [];
 $errors = is_array($errors ?? null) ? $errors : [];
 ?>
-<main class="auth-page">
+<main id="main-content" tabindex="-1" class="auth-page">
     <div class="auth-shell">
         <header class="auth-topbar">
             <a href="/" class="logo">VocabHub</a>

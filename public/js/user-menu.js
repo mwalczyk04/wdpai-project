@@ -9,9 +9,9 @@ function initUserMenu() {
     const openDropdown = () => {
         userDropdown.removeAttribute('hidden');
         avatarToggle.setAttribute('aria-expanded', 'true');
-        const firstInput = userDropdown.querySelector('input');
-        if (firstInput) {
-            firstInput.focus();
+        const firstFocusable = userDropdown.querySelector('button, a[href], input:not([type="hidden"])');
+        if (firstFocusable) {
+            firstFocusable.focus();
         }
     };
 

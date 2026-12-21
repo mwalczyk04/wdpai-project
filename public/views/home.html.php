@@ -54,7 +54,7 @@ if ($minigameDeck === null) {
 }
 $minigameUrl = $minigameDeck instanceof Deck ? '/decks/' . (int) $minigameDeck->getId() . '?mode=match' : '/decks';
 ?>
-<main class="container main-content">
+<main id="main-content" tabindex="-1" class="container main-content">
     <?php if ($isLoggedIn): ?>
         <section class="hero-card" aria-labelledby="welcome-heading">
             <span class="hero-tag"><?= htmlspecialchars($t('home.hero_tag_user'), ENT_QUOTES, 'UTF-8') ?></span>

@@ -18,11 +18,7 @@
 }
 
 .users-panel__status.is-error {
-  color: #dc2626;
-}
-
-[data-theme="dark"] .users-panel__status.is-error {
-  color: #fca5a5;
+  color: var(--color-danger);
 }
 
 .users-list {
@@ -88,12 +84,8 @@
 }
 
 .user-row__status.is-blocked {
-  background-color: color-mix(in srgb, #ef4444 14%, var(--color-surface));
-  color: #dc2626;
-}
-
-[data-theme="dark"] .user-row__status.is-blocked {
-  color: #fca5a5;
+  background-color: color-mix(in srgb, var(--color-danger) 14%, var(--color-surface));
+  color: var(--color-danger);
 }
 
 .user-row__actions {
@@ -130,8 +122,8 @@
 }
 
 .user-action--delete {
-  border-color: color-mix(in srgb, #ef4444 35%, var(--color-border));
-  color: #ef4444;
+  border-color: color-mix(in srgb, var(--color-danger) 35%, var(--color-border));
+  color: var(--color-danger);
 }
 
 .user-action--delete:hover {

@@ -56,7 +56,7 @@ if ($totalCards === 0) {
     $initialProgressLabel = $t('deck.progress_initial', ['due' => $dueCardsCount]);
 }
 ?>
-<main class="container main-content">
+<main id="main-content" tabindex="-1" class="container main-content">
     <div class="study-header">
         <div class="session-info">
             <a href="/decks" class="back-link"><?= htmlspecialchars($t('deck.back_to_decks'), ENT_QUOTES, 'UTF-8') ?></a>

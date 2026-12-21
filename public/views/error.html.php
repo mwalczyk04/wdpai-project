@@ -37,7 +37,7 @@
     }
 </style>
 
-<main class="container error-page">
+<main id="main-content" tabindex="-1" class="container error-page">
     <span class="error-code"><?= (int) ($errorCode ?? 404) ?></span>
     <h1 class="error-heading"><?= htmlspecialchars((string) ($errorHeading ?? $t('error.404_heading')), ENT_QUOTES, 'UTF-8') ?></h1>
     <p class="error-desc"><?= htmlspecialchars((string) ($errorMessage ?? $t('error.404_message')), ENT_QUOTES, 'UTF-8') ?></p>

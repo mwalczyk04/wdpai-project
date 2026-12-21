@@ -2,12 +2,18 @@
   color-scheme: light;
   --color-brand: #5b4df3;
   --color-brand-hover: #493bd6;
+  --color-brand-btn: #5b4df3;
+  --color-brand-btn-hover: #493bd6;
   --color-brand-subtle: #f0effe;
   --color-text: #1e293b;
-  --color-muted: #64748b;
+  --color-muted: #475569;
   --color-surface: #ffffff;
   --color-background: #f8fafc;
   --color-border: #e2e8f0;
+  --color-danger: #b91c1c;
+  --color-danger-hover: #991b1b;
+  --color-warning: #b45309;
+  --color-success: #047857;
 
   --space-1: 0.5rem;   
   --space-2: 1rem;     
@@ -23,14 +29,20 @@
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --color-brand: #7c70ff;
-  --color-brand-hover: #968dff;
+  --color-brand: #9d95ff;
+  --color-brand-hover: #b4aeff;
+  --color-brand-btn: #5547ea;
+  --color-brand-btn-hover: #4739d4;
   --color-brand-subtle: #24204d;
   --color-text: #f8fafc;
   --color-muted: #94a3b8;
   --color-surface: #1e293b;
   --color-background: #0f172a;
   --color-border: #334155;
+  --color-danger: #f87171;
+  --color-danger-hover: #fca5a5;
+  --color-warning: #fbbf24;
+  --color-success: #34d399;
 }
 
 *,
@@ -47,6 +59,26 @@ body {
   background-color: var(--color-background);
   line-height: 1.5;
   min-height: 100vh;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 2000;
+  padding: 0.65rem 1.1rem;
+  background-color: var(--color-brand-btn);
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 0.875rem;
+  text-decoration: none;
+  border-radius: 0 0 var(--radius-md) 0;
+}
+
+.skip-link:focus {
+  left: 0.5rem;
+  top: 0.5rem;
+  border-radius: var(--radius-md);
 }
 
 .container {
@@ -313,14 +345,14 @@ body {
 .btn-logout {
   width: 100%;
   justify-content: center;
-  color: #ef4444;
-  border-color: color-mix(in srgb, #ef4444 30%, var(--color-border));
+  color: var(--color-danger);
+  border-color: color-mix(in srgb, var(--color-danger) 35%, var(--color-border));
 }
 
 .btn-logout:hover {
-  background-color: color-mix(in srgb, #ef4444 10%, transparent);
-  border-color: #ef4444;
-  color: #dc2626;
+  background-color: color-mix(in srgb, var(--color-danger) 10%, transparent);
+  border-color: var(--color-danger);
+  color: var(--color-danger-hover);
 }
 
 .main-content {
@@ -372,7 +404,7 @@ body {
 }
 
 .btn-primary {
-  background-color: var(--color-brand);
+  background-color: var(--color-brand-btn);
   color: #ffffff;
 }
 
@@ -517,14 +549,14 @@ body {
 }
 
 .btn-danger-outline {
-  color: #ef4444;
-  border-color: color-mix(in srgb, #ef4444 35%, var(--color-border));
+  color: var(--color-danger);
+  border-color: color-mix(in srgb, var(--color-danger) 35%, var(--color-border));
 }
 
 .btn-danger-outline:hover {
-  background-color: color-mix(in srgb, #ef4444 10%, transparent);
-  border-color: #ef4444;
-  color: #dc2626;
+  background-color: color-mix(in srgb, var(--color-danger) 10%, transparent);
+  border-color: var(--color-danger);
+  color: var(--color-danger-hover);
 }
 
 .form-errors {
@@ -620,7 +652,7 @@ a, button, .card, .btn {
 }
 
 .btn-primary:hover {
-  background-color: var(--color-brand-hover);
+  background-color: var(--color-brand-btn-hover);
 }
 
 .btn-outline:hover {
@@ -638,9 +670,12 @@ a, button, .card, .btn {
 }
 
 button:focus-visible,
-a:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--color-brand) 60%, white);
-  outline-offset: 3px;
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
 }
 
 .page-header {
@@ -818,17 +853,13 @@ a:focus-visible {
 }
 
 .field-error {
-  color: #dc2626;
+  color: var(--color-danger);
   font-size: 0.8125rem;
   line-height: 1.35;
 }
 
 .field-error:empty {
   display: none;
-}
-
-[data-theme="dark"] .field-error {
-  color: #fca5a5;
 }
 
 .catalog-status {
@@ -841,11 +872,7 @@ a:focus-visible {
 }
 
 .catalog-status.is-error {
-  color: #dc2626;
-}
-
-[data-theme="dark"] .catalog-status.is-error {
-  color: #fca5a5;
+  color: var(--color-danger);
 }
 
 .due-indicator {
@@ -857,5 +884,16 @@ a:focus-visible {
 }
 
 .due-indicator--done {
-  color: #10b981;
+  color: var(--color-success);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

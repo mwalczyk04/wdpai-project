@@ -9,7 +9,7 @@ $dueCounts = is_array($dueCounts ?? null) ? $dueCounts : [];
 $errors = is_array($errors ?? null) ? $errors : [];
 $isLoggedIn = ($currentUser ?? null) instanceof User;
 ?>
-<main class="container main-content" data-decks-catalog data-endpoint="/api/decks">
+<main id="main-content" tabindex="-1" class="container main-content" data-decks-catalog data-endpoint="/api/decks">
     <header class="page-header page-header-row">
         <div>
             <h1 class="page-title"><?= htmlspecialchars($t('decks.heading'), ENT_QUOTES, 'UTF-8') ?></h1>

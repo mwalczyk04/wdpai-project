@@ -2,7 +2,7 @@
 $csrfToken = (string) ($csrfToken ?? '');
 $currentUserId = (int) ($currentUserId ?? 0);
 ?>
-<main class="container main-content">
+<main id="main-content" tabindex="-1" class="container main-content">
     <section
         class="users-panel"
         data-users-panel

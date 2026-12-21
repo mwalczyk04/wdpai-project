@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     // Navigation & header
+    'nav.skip_to_content' => 'Skip to content',
     'nav.aria_label' => 'Main navigation',
     'nav.home' => 'Dashboard',
     'nav.decks' => 'Decks',

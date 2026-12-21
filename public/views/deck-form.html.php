@@ -27,7 +27,7 @@ if ($errors === []) {
     }
 }
 ?>
-<main class="container main-content">
+<main id="main-content" tabindex="-1" class="container main-content">
     <form id="deck-form" method="post" action="<?= htmlspecialchars($formAction, ENT_QUOTES, 'UTF-8') ?>" enctype="multipart/form-data">
         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string) ($csrfToken ?? ''), ENT_QUOTES, 'UTF-8') ?>">
 

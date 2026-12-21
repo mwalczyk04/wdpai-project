@@ -5,7 +5,7 @@ $success = is_string($success ?? null) ? $success : null;
 $warning = is_string($warning ?? null) && $warning !== '' ? $warning : null;
 $notice = is_string($notice ?? null) ? $notice : null;
 ?>
-<main class="auth-page">
+<main id="main-content" tabindex="-1" class="auth-page">
     <div class="auth-shell">
         <header class="auth-topbar">
             <a href="/" class="logo">VocabHub</a>

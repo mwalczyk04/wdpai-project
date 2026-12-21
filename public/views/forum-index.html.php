@@ -13,7 +13,7 @@ $selectedCategory = (string) ($filters['category'] ?? '');
 $selectedSort = (string) ($filters['sort'] ?? 'newest');
 $hasActiveFilters = $query !== '' || $selectedLanguage !== '' || $selectedCategory !== '' || $selectedSort !== 'newest';
 ?>
-<main class="container main-content">
+<main id="main-content" tabindex="-1" class="container main-content">
     <header class="page-header page-header-row">
         <div>
             <h1 class="page-title"><?= htmlspecialchars($t('forum.heading'), ENT_QUOTES, 'UTF-8') ?></h1>

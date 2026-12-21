@@ -47,6 +47,7 @@ $jsDict = is_array($jsTranslations ?? null) ? $jsTranslations : [];
     <?php endif; ?>
 </head>
 <body>
+    <a href="#main-content" class="skip-link"><?= htmlspecialchars(isset($t) ? $t('nav.skip_to_content') : 'Przejdź do treści', ENT_QUOTES, 'UTF-8') ?></a>
     <?php if (!($hideHeader ?? false)): ?>
         <?php include __DIR__ . '/components/header.html.php'; ?>
     <?php endif; ?>

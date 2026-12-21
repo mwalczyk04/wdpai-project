@@ -9,7 +9,7 @@ $categories = is_array($categories ?? null) ? $categories : ForumThread::ALLOWED
 $deleteAction = is_string($deleteAction ?? null) && $deleteAction !== '' ? $deleteAction : null;
 $deleteCsrfToken = (string) ($deleteCsrfToken ?? '');
 ?>
-<main class="container main-content">
+<main id="main-content" tabindex="-1" class="container main-content">
     <form id="forum-thread-form" method="post" action="<?= htmlspecialchars((string) ($formAction ?? '/forum/create'), ENT_QUOTES, 'UTF-8') ?>">
         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string) ($csrfToken ?? ''), ENT_QUOTES, 'UTF-8') ?>">
 
