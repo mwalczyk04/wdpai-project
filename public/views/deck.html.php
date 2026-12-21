@@ -49,17 +49,17 @@ $cardsPayload = array_map(
 );
 
 if ($totalCards === 0) {
-    $initialProgressLabel = '(Brak fiszek)';
+    $initialProgressLabel = $t('deck.progress_empty');
 } elseif ($isCaughtUp) {
-    $initialProgressLabel = '(Na bieżąco · 0 z ' . $totalCards . ' do powtórki)';
+    $initialProgressLabel = $t('deck.progress_caught_up', ['total' => $totalCards]);
 } else {
-    $initialProgressLabel = '(Karta 1 z ' . $dueCardsCount . ' do powtórki)';
+    $initialProgressLabel = $t('deck.progress_initial', ['due' => $dueCardsCount]);
 }
 ?>
 <main class="container main-content">
     <div class="study-header">
         <div class="session-info">
-            <a href="/decks" class="back-link">← Wróć do talii</a>
+            <a href="/decks" class="back-link"><?= htmlspecialchars($t('deck.back_to_decks'), ENT_QUOTES, 'UTF-8') ?></a>
             <span>·</span>
             <strong><?= htmlspecialchars($deck->getTitle(), ENT_QUOTES, 'UTF-8') ?></strong>
             <span id="study-progress"><?= htmlspecialchars($initialProgressLabel, ENT_QUOTES, 'UTF-8') ?></span>
@@ -67,17 +67,17 @@ if ($totalCards === 0) {
                 <a
                     href="/decks/<?= $deckId ?>/edit"
                     class="session-edit-link"
-                    aria-label="Edytuj talię <?= htmlspecialchars($deck->getTitle(), ENT_QUOTES, 'UTF-8') ?>"
-                    title="Edytuj talię"
+                    aria-label="<?= htmlspecialchars($t('common.edit_deck_aria', ['title' => $deck->getTitle()]), ENT_QUOTES, 'UTF-8') ?>"
+                    title="<?= htmlspecialchars($t('common.edit_deck_title'), ENT_QUOTES, 'UTF-8') ?>"
                 >
                     <i class="fa-regular fa-pen-to-square" aria-hidden="true"></i>
                 </a>
             <?php endif; ?>
         </div>
 
-        <nav class="mode-switch" aria-label="Tryb nauki">
-            <button type="button" class="mode-btn active" data-mode-btn="flashcards" aria-pressed="true">Fiszki</button>
-            <button type="button" class="mode-btn" data-mode-btn="match" aria-pressed="false">Dopasowywanie</button>
+        <nav class="mode-switch" aria-label="<?= htmlspecialchars($t('deck.mode_switch_aria'), ENT_QUOTES, 'UTF-8') ?>">
+            <button type="button" class="mode-btn active" data-mode-btn="flashcards" aria-pressed="true"><?= htmlspecialchars($t('deck.mode_flashcards'), ENT_QUOTES, 'UTF-8') ?></button>
+            <button type="button" class="mode-btn" data-mode-btn="match" aria-pressed="false"><?= htmlspecialchars($t('deck.mode_match'), ENT_QUOTES, 'UTF-8') ?></button>
         </nav>
     </div>
 
@@ -91,12 +91,12 @@ if ($totalCards === 0) {
 
         <div id="flashcard-mode-panel" class="study-panel">
             <?php if ($firstCard instanceof Card && $firstDueCard instanceof Card): ?>
-                <article id="study-flashcard" class="flashcard flashcard-interactive" aria-label="Fiszka"<?= $isCaughtUp ? ' hidden' : '' ?>>
+                <article id="study-flashcard" class="flashcard flashcard-interactive" aria-label="<?= htmlspecialchars($t('deck.flashcard_aria'), ENT_QUOTES, 'UTF-8') ?>"<?= $isCaughtUp ? ' hidden' : '' ?>>
                     <div class="flashcard-meta">
                         <span class="flashcard-category">
-                            <?= htmlspecialchars($deck->getLanguageCode(), ENT_QUOTES, 'UTF-8') ?> · Poziom <?= htmlspecialchars($deck->getCefrLevel(), ENT_QUOTES, 'UTF-8') ?>
+                            <?= htmlspecialchars($deck->getLanguageCode(), ENT_QUOTES, 'UTF-8') ?> · <?= htmlspecialchars($t('common.level', ['level' => $deck->getCefrLevel()]), ENT_QUOTES, 'UTF-8') ?>
                         </span>
-                        <span id="flashcard-side" class="flashcard-side-badge">Pojęcie</span>
+                        <span id="flashcard-side" class="flashcard-side-badge"><?= htmlspecialchars($t('deck.side_term'), ENT_QUOTES, 'UTF-8') ?></span>
                     </div>
 
                     <div class="flashcard-body">
@@ -104,136 +104,136 @@ if ($totalCards === 0) {
                         <p id="flashcard-example" class="flashcard-example" hidden></p>
                     </div>
 
-                    <button type="button" id="flip-card-btn" class="flip-prompt">Odwróć kartę (Spacja)</button>
+                    <button type="button" id="flip-card-btn" class="flip-prompt"><?= htmlspecialchars($t('deck.flip_prompt'), ENT_QUOTES, 'UTF-8') ?></button>
                 </article>
 
-                <section id="rating-section" class="rating-section" aria-label="Ocena zapamiętania słówka"<?= $isCaughtUp ? ' hidden' : '' ?>>
+                <section id="rating-section" class="rating-section" aria-label="<?= htmlspecialchars($t('deck.rating_aria'), ENT_QUOTES, 'UTF-8') ?>"<?= $isCaughtUp ? ' hidden' : '' ?>>
                     <form id="rating-form" action="/decks/<?= $deckId ?>" method="post" class="rating-grid">
-                        <button type="submit" name="rating" value="again" data-rating="again" class="btn-rate btn-rate-again" disabled>Powtórz (1)</button>
-                        <button type="submit" name="rating" value="hard" data-rating="hard" class="btn-rate btn-rate-hard" disabled>Trudne (2)</button>
-                        <button type="submit" name="rating" value="good" data-rating="good" class="btn-rate btn-rate-good" disabled>Dobre (3)</button>
-                        <button type="submit" name="rating" value="easy" data-rating="easy" class="btn-rate btn-rate-easy" disabled>Łatwe (4)</button>
+                        <button type="submit" name="rating" value="again" data-rating="again" class="btn-rate btn-rate-again" disabled><?= htmlspecialchars($t('deck.rate_again_key'), ENT_QUOTES, 'UTF-8') ?></button>
+                        <button type="submit" name="rating" value="hard" data-rating="hard" class="btn-rate btn-rate-hard" disabled><?= htmlspecialchars($t('deck.rate_hard_key'), ENT_QUOTES, 'UTF-8') ?></button>
+                        <button type="submit" name="rating" value="good" data-rating="good" class="btn-rate btn-rate-good" disabled><?= htmlspecialchars($t('deck.rate_good_key'), ENT_QUOTES, 'UTF-8') ?></button>
+                        <button type="submit" name="rating" value="easy" data-rating="easy" class="btn-rate btn-rate-easy" disabled><?= htmlspecialchars($t('deck.rate_easy_key'), ENT_QUOTES, 'UTF-8') ?></button>
                     </form>
                 </section>
 
                 <p id="study-sync-status" class="study-sync-status" role="status" aria-live="polite" hidden></p>
 
-                <article id="study-caught-up" class="flashcard study-summary" aria-label="Powtórki na dziś ukończone"<?= $isCaughtUp ? '' : ' hidden' ?>>
-                    <span class="flashcard-category">Powtórki SRS</span>
+                <article id="study-caught-up" class="flashcard study-summary" aria-label="<?= htmlspecialchars($t('deck.caught_up_aria'), ENT_QUOTES, 'UTF-8') ?>"<?= $isCaughtUp ? '' : ' hidden' ?>>
+                    <span class="flashcard-category"><?= htmlspecialchars($t('deck.caught_up_eyebrow'), ENT_QUOTES, 'UTF-8') ?></span>
 
                     <div class="flashcard-body">
-                        <h1 class="flashcard-term">Wszystko na dziś powtórzone!</h1>
+                        <h1 class="flashcard-term"><?= htmlspecialchars($t('deck.caught_up_title'), ENT_QUOTES, 'UTF-8') ?></h1>
                         <p class="card-meta">
-                            Wszystkie fiszki w tej talii są już zaplanowane na kolejne dni.<?php if ($nextReviewLabel !== null): ?> Najbliższa powtórka: <strong><?= htmlspecialchars($nextReviewLabel, ENT_QUOTES, 'UTF-8') ?></strong>.<?php endif; ?>
+                            <?= htmlspecialchars($t('deck.caught_up_desc'), ENT_QUOTES, 'UTF-8') ?><?php if ($nextReviewLabel !== null): ?> <?= htmlspecialchars($t('deck.caught_up_next'), ENT_QUOTES, 'UTF-8') ?> <strong><?= htmlspecialchars($nextReviewLabel, ENT_QUOTES, 'UTF-8') ?></strong>.<?php endif; ?>
                         </p>
                     </div>
 
                     <div class="summary-actions">
-                        <button type="button" id="practice-all-btn" class="btn btn-primary">Ćwicz całą talię mimo to</button>
-                        <a href="/decks" class="btn btn-outline btn-sm">Wróć do talii</a>
+                        <button type="button" id="practice-all-btn" class="btn btn-primary"><?= htmlspecialchars($t('deck.practice_all'), ENT_QUOTES, 'UTF-8') ?></button>
+                        <a href="/decks" class="btn btn-outline btn-sm"><?= htmlspecialchars($t('deck.return_decks'), ENT_QUOTES, 'UTF-8') ?></a>
                     </div>
                 </article>
 
-                <article id="study-summary" class="flashcard study-summary" aria-label="Podsumowanie sesji" hidden>
-                    <span class="flashcard-category">Podsumowanie sesji</span>
+                <article id="study-summary" class="flashcard study-summary" aria-label="<?= htmlspecialchars($t('deck.summary_aria'), ENT_QUOTES, 'UTF-8') ?>" hidden>
+                    <span class="flashcard-category"><?= htmlspecialchars($t('deck.summary_eyebrow'), ENT_QUOTES, 'UTF-8') ?></span>
 
                     <div class="flashcard-body">
-                        <h1 class="flashcard-term">Sesja ukończona!</h1>
+                        <h1 class="flashcard-term"><?= htmlspecialchars($t('deck.summary_title'), ENT_QUOTES, 'UTF-8') ?></h1>
                         <p id="summary-meta" class="card-meta"></p>
 
                         <div class="summary-stats">
                             <div class="summary-stat">
                                 <span id="stat-again" class="summary-stat-value">0</span>
-                                <span class="summary-stat-label">Powtórz</span>
+                                <span class="summary-stat-label"><?= htmlspecialchars($t('deck.rate_again'), ENT_QUOTES, 'UTF-8') ?></span>
                             </div>
                             <div class="summary-stat">
                                 <span id="stat-hard" class="summary-stat-value">0</span>
-                                <span class="summary-stat-label">Trudne</span>
+                                <span class="summary-stat-label"><?= htmlspecialchars($t('deck.rate_hard'), ENT_QUOTES, 'UTF-8') ?></span>
                             </div>
                             <div class="summary-stat">
                                 <span id="stat-good" class="summary-stat-value">0</span>
-                                <span class="summary-stat-label">Dobre</span>
+                                <span class="summary-stat-label"><?= htmlspecialchars($t('deck.rate_good'), ENT_QUOTES, 'UTF-8') ?></span>
                             </div>
                             <div class="summary-stat">
                                 <span id="stat-easy" class="summary-stat-value">0</span>
-                                <span class="summary-stat-label">Łatwe</span>
+                                <span class="summary-stat-label"><?= htmlspecialchars($t('deck.rate_easy'), ENT_QUOTES, 'UTF-8') ?></span>
                             </div>
                         </div>
                     </div>
 
                     <div class="summary-actions">
-                        <button type="button" id="restart-session-btn" class="btn btn-primary">Powtórz talię</button>
-                        <a href="/decks" class="btn btn-outline btn-sm">Wróć do talii</a>
+                        <button type="button" id="restart-session-btn" class="btn btn-primary"><?= htmlspecialchars($t('deck.restart_deck'), ENT_QUOTES, 'UTF-8') ?></button>
+                        <a href="/decks" class="btn btn-outline btn-sm"><?= htmlspecialchars($t('deck.return_decks'), ENT_QUOTES, 'UTF-8') ?></a>
                     </div>
                 </article>
             <?php else: ?>
-                <article class="flashcard" aria-label="Informacje o talii">
+                <article class="flashcard" aria-label="<?= htmlspecialchars($t('deck.info_aria'), ENT_QUOTES, 'UTF-8') ?>">
                     <span class="flashcard-category">
-                        <?= htmlspecialchars($deck->getLanguageCode(), ENT_QUOTES, 'UTF-8') ?> · Poziom <?= htmlspecialchars($deck->getCefrLevel(), ENT_QUOTES, 'UTF-8') ?> · <?= htmlspecialchars($deck->getStatusLabel(), ENT_QUOTES, 'UTF-8') ?>
+                        <?= htmlspecialchars($deck->getLanguageCode(), ENT_QUOTES, 'UTF-8') ?> · <?= htmlspecialchars($t('common.level', ['level' => $deck->getCefrLevel()]), ENT_QUOTES, 'UTF-8') ?> · <?= htmlspecialchars($translator->getStatusLabel($deck->getStatus()), ENT_QUOTES, 'UTF-8') ?>
                     </span>
 
                     <div class="flashcard-body">
                         <h1 class="flashcard-term"><?= htmlspecialchars($deck->getTitle(), ENT_QUOTES, 'UTF-8') ?></h1>
-                        <p class="card-meta">Ta talia nie ma jeszcze żadnych fiszek.</p>
+                        <p class="card-meta"><?= htmlspecialchars($t('deck.empty_cards_desc'), ENT_QUOTES, 'UTF-8') ?></p>
                     </div>
 
                     <?php if ($canManage): ?>
-                        <a href="/decks/<?= $deckId ?>/edit" class="flip-prompt">Dodaj fiszki w edycji</a>
+                        <a href="/decks/<?= $deckId ?>/edit" class="flip-prompt"><?= htmlspecialchars($t('deck.add_cards_edit'), ENT_QUOTES, 'UTF-8') ?></a>
                     <?php else: ?>
-                        <a href="/decks" class="flip-prompt">Wróć do katalogu talii</a>
+                        <a href="/decks" class="flip-prompt"><?= htmlspecialchars($t('deck.back_to_catalog'), ENT_QUOTES, 'UTF-8') ?></a>
                     <?php endif; ?>
                 </article>
             <?php endif; ?>
         </div>
 
-        <section id="match-game-section" class="match-section" aria-label="Minigra Dopasowywanie" hidden>
+        <section id="match-game-section" class="match-section" aria-label="<?= htmlspecialchars($t('deck.match_section_aria'), ENT_QUOTES, 'UTF-8') ?>" hidden>
             <?php if (!$canPlayMatch): ?>
-                <article id="match-too-few" class="flashcard match-card" aria-label="Za mało fiszek do gry">
-                    <span class="flashcard-category">Minigra · Dopasowywanie</span>
+                <article id="match-too-few" class="flashcard match-card" aria-label="<?= htmlspecialchars($t('deck.match_too_few_aria'), ENT_QUOTES, 'UTF-8') ?>">
+                    <span class="flashcard-category"><?= htmlspecialchars($t('deck.match_eyebrow'), ENT_QUOTES, 'UTF-8') ?></span>
 
                     <div class="flashcard-body">
-                        <h1 class="flashcard-term">Za mało fiszek do gry</h1>
-                        <p class="card-meta">Do gry w dopasowywanie potrzebne są co najmniej 2 fiszki w talii.</p>
+                        <h1 class="flashcard-term"><?= htmlspecialchars($t('deck.match_too_few_title'), ENT_QUOTES, 'UTF-8') ?></h1>
+                        <p class="card-meta"><?= htmlspecialchars($t('deck.match_too_few_desc'), ENT_QUOTES, 'UTF-8') ?></p>
                     </div>
 
                     <div class="summary-actions">
-                        <button type="button" class="btn btn-outline btn-sm" data-switch-to-flashcards>Wróć do fiszek</button>
+                        <button type="button" class="btn btn-outline btn-sm" data-switch-to-flashcards><?= htmlspecialchars($t('deck.match_back_flashcards'), ENT_QUOTES, 'UTF-8') ?></button>
                         <?php if ($canManage): ?>
-                            <a href="/decks/<?= $deckId ?>/edit" class="btn btn-primary">Dodaj fiszki w edycji</a>
+                            <a href="/decks/<?= $deckId ?>/edit" class="btn btn-primary"><?= htmlspecialchars($t('deck.add_cards_edit'), ENT_QUOTES, 'UTF-8') ?></a>
                         <?php endif; ?>
                     </div>
                 </article>
             <?php else: ?>
-                <article id="match-start-screen" class="flashcard match-start-card" aria-label="Start minigry">
-                    <span class="flashcard-category">Minigra · Dopasowywanie</span>
+                <article id="match-start-screen" class="flashcard match-start-card" aria-label="<?= htmlspecialchars($t('deck.match_start_aria'), ENT_QUOTES, 'UTF-8') ?>">
+                    <span class="flashcard-category"><?= htmlspecialchars($t('deck.match_eyebrow'), ENT_QUOTES, 'UTF-8') ?></span>
 
                     <div class="flashcard-body">
-                        <h1 class="flashcard-term">Dopasuj pary pojęć</h1>
+                        <h1 class="flashcard-term"><?= htmlspecialchars($t('deck.match_start_title'), ENT_QUOTES, 'UTF-8') ?></h1>
                         <p class="card-meta">
-                            <?= htmlspecialchars(Card::formatCount($totalCards), ENT_QUOTES, 'UTF-8') ?><?php if ($waveCount > 1): ?> · <?= $waveCount ?> fale po maks. 6 par<?php endif; ?>
+                            <?= htmlspecialchars($translator->formatCardCount($totalCards), ENT_QUOTES, 'UTF-8') ?><?php if ($waveCount > 1): ?> · <?= htmlspecialchars($t('deck.match_waves_suffix', ['waves' => $waveCount]), ENT_QUOTES, 'UTF-8') ?><?php endif; ?>
                         </p>
 
                         <fieldset class="match-mode-options">
-                            <legend class="sr-only">Wybierz tryb czasu</legend>
+                            <legend class="sr-only"><?= htmlspecialchars($t('deck.match_time_mode_legend'), ENT_QUOTES, 'UTF-8') ?></legend>
                             <label class="match-mode-option">
                                 <input type="radio" name="match_time_mode" value="timed" checked>
                                 <span class="match-mode-option-body">
-                                    <span class="match-mode-option-title">Szybka runda (2:00)</span>
-                                    <span class="match-mode-option-desc">Odliczanie w dół — dopasuj wszystkie pary przed końcem czasu.</span>
+                                    <span class="match-mode-option-title"><?= htmlspecialchars($t('deck.match_mode_timed_title'), ENT_QUOTES, 'UTF-8') ?></span>
+                                    <span class="match-mode-option-desc"><?= htmlspecialchars($t('deck.match_mode_timed_desc'), ENT_QUOTES, 'UTF-8') ?></span>
                                 </span>
                             </label>
                             <label class="match-mode-option">
                                 <input type="radio" name="match_time_mode" value="untimed">
                                 <span class="match-mode-option-body">
-                                    <span class="match-mode-option-title">Bez limitu czasu</span>
-                                    <span class="match-mode-option-desc">Czas leci do góry — ćwicz spokojnie we własnym tempie.</span>
+                                    <span class="match-mode-option-title"><?= htmlspecialchars($t('deck.match_mode_untimed_title'), ENT_QUOTES, 'UTF-8') ?></span>
+                                    <span class="match-mode-option-desc"><?= htmlspecialchars($t('deck.match_mode_untimed_desc'), ENT_QUOTES, 'UTF-8') ?></span>
                                 </span>
                             </label>
                         </fieldset>
                     </div>
 
                     <div class="summary-actions">
-                        <button type="button" id="match-start-btn" class="btn btn-primary">Rozpocznij grę</button>
+                        <button type="button" id="match-start-btn" class="btn btn-primary"><?= htmlspecialchars($t('deck.match_start_btn'), ENT_QUOTES, 'UTF-8') ?></button>
                     </div>
                 </article>
 
@@ -245,20 +245,20 @@ if ($totalCards === 0) {
                                 <span id="match-timer-value">02:00</span>
                             </div>
                             <div class="match-hud-item">
-                                <span>Pary:</span>
+                                <span><?= htmlspecialchars($t('deck.match_pairs'), ENT_QUOTES, 'UTF-8') ?></span>
                                 <strong id="match-pairs-value">0 / <?= $totalCards ?></strong>
                                 <span id="match-wave-badge" class="match-wave-badge" hidden></span>
                             </div>
                             <div class="match-hud-item">
-                                <span>Błędy:</span>
+                                <span><?= htmlspecialchars($t('deck.match_mistakes'), ENT_QUOTES, 'UTF-8') ?></span>
                                 <strong id="match-mistakes-value">0</strong>
                             </div>
                             <div class="match-hud-item">
-                                <span>Celność:</span>
+                                <span><?= htmlspecialchars($t('deck.match_accuracy'), ENT_QUOTES, 'UTF-8') ?></span>
                                 <strong id="match-accuracy-value">100%</strong>
                             </div>
                         </div>
-                        <button type="button" id="match-reset-btn" class="btn btn-outline btn-sm match-reset-btn">Przerwij</button>
+                        <button type="button" id="match-reset-btn" class="btn btn-outline btn-sm match-reset-btn"><?= htmlspecialchars($t('deck.match_abort'), ENT_QUOTES, 'UTF-8') ?></button>
                     </div>
 
                     <div class="match-progress-track">
@@ -266,7 +266,7 @@ if ($totalCards === 0) {
                             id="match-progress-bar"
                             class="match-progress-bar"
                             role="progressbar"
-                            aria-label="Postęp dopasowania par"
+                            aria-label="<?= htmlspecialchars($t('deck.match_progress_aria'), ENT_QUOTES, 'UTF-8') ?>"
                             aria-valuemin="0"
                             aria-valuemax="<?= $totalCards ?>"
                             aria-valuenow="0"
@@ -277,54 +277,54 @@ if ($totalCards === 0) {
 
                     <div class="match-board">
                         <div class="match-column">
-                            <h2 class="match-column-title">Pojęcia</h2>
-                            <div id="match-terms-col" class="match-tile-list" role="group" aria-label="Pojęcia"></div>
+                            <h2 class="match-column-title"><?= htmlspecialchars($t('deck.match_col_terms'), ENT_QUOTES, 'UTF-8') ?></h2>
+                            <div id="match-terms-col" class="match-tile-list" role="group" aria-label="<?= htmlspecialchars($t('deck.match_col_terms'), ENT_QUOTES, 'UTF-8') ?>"></div>
                         </div>
                         <div class="match-column">
-                            <h2 class="match-column-title">Tłumaczenia</h2>
-                            <div id="match-defs-col" class="match-tile-list" role="group" aria-label="Tłumaczenia"></div>
+                            <h2 class="match-column-title"><?= htmlspecialchars($t('deck.match_col_defs'), ENT_QUOTES, 'UTF-8') ?></h2>
+                            <div id="match-defs-col" class="match-tile-list" role="group" aria-label="<?= htmlspecialchars($t('deck.match_col_defs'), ENT_QUOTES, 'UTF-8') ?>"></div>
                         </div>
                     </div>
                 </div>
 
-                <article id="match-result-screen" class="flashcard study-summary match-result-card" aria-label="Wynik minigry" hidden>
-                    <span id="match-result-eyebrow" class="flashcard-category">Podsumowanie minigry</span>
+                <article id="match-result-screen" class="flashcard study-summary match-result-card" aria-label="<?= htmlspecialchars($t('deck.match_result_aria'), ENT_QUOTES, 'UTF-8') ?>" hidden>
+                    <span id="match-result-eyebrow" class="flashcard-category"><?= htmlspecialchars($t('deck.match_result_eyebrow'), ENT_QUOTES, 'UTF-8') ?></span>
 
                     <div class="flashcard-body">
-                        <h1 id="match-result-title" class="flashcard-term">Wszystkie pary dopasowane!</h1>
+                        <h1 id="match-result-title" class="flashcard-term"><?= htmlspecialchars($t('deck.match_result_title_win'), ENT_QUOTES, 'UTF-8') ?></h1>
                         <p id="match-result-subtitle" class="card-meta"></p>
 
                         <div class="summary-stats">
                             <div class="summary-stat">
                                 <span id="match-stat-time" class="summary-stat-value">00:00</span>
-                                <span class="summary-stat-label">Czas</span>
+                                <span class="summary-stat-label"><?= htmlspecialchars($t('deck.match_stat_time'), ENT_QUOTES, 'UTF-8') ?></span>
                             </div>
                             <div class="summary-stat">
                                 <span id="match-stat-pairs" class="summary-stat-value">0 / 0</span>
-                                <span class="summary-stat-label">Dopasowane pary</span>
+                                <span class="summary-stat-label"><?= htmlspecialchars($t('deck.match_stat_pairs'), ENT_QUOTES, 'UTF-8') ?></span>
                             </div>
                             <div class="summary-stat">
                                 <span id="match-stat-mistakes" class="summary-stat-value">0</span>
-                                <span class="summary-stat-label">Błędy</span>
+                                <span class="summary-stat-label"><?= htmlspecialchars($t('deck.match_stat_mistakes'), ENT_QUOTES, 'UTF-8') ?></span>
                             </div>
                             <div class="summary-stat">
                                 <span id="match-stat-accuracy" class="summary-stat-value">100%</span>
-                                <span class="summary-stat-label">Celność</span>
+                                <span class="summary-stat-label"><?= htmlspecialchars($t('deck.match_stat_accuracy'), ENT_QUOTES, 'UTF-8') ?></span>
                             </div>
                         </div>
 
-                        <p id="match-perfect-badge" class="match-perfect-badge" hidden>Bezbłędna runda!</p>
+                        <p id="match-perfect-badge" class="match-perfect-badge" hidden><?= htmlspecialchars($t('deck.match_perfect'), ENT_QUOTES, 'UTF-8') ?></p>
 
                         <section id="match-mistakes-box" class="match-mistakes-box" aria-labelledby="match-mistakes-heading" hidden>
-                            <h2 id="match-mistakes-heading" class="match-mistakes-title">Słówka do powtórzenia</h2>
+                            <h2 id="match-mistakes-heading" class="match-mistakes-title"><?= htmlspecialchars($t('deck.match_mistakes_heading'), ENT_QUOTES, 'UTF-8') ?></h2>
                             <ul id="match-mistakes-list" class="match-mistakes-list"></ul>
                         </section>
                     </div>
 
                     <div class="summary-actions">
-                        <button type="button" id="match-replay-btn" class="btn btn-primary">Zagraj ponownie</button>
-                        <button type="button" id="match-change-mode-btn" class="btn btn-outline btn-sm">Zmień tryb</button>
-                        <button type="button" class="btn btn-outline btn-sm" data-switch-to-flashcards>Wróć do fiszek</button>
+                        <button type="button" id="match-replay-btn" class="btn btn-primary"><?= htmlspecialchars($t('deck.match_replay'), ENT_QUOTES, 'UTF-8') ?></button>
+                        <button type="button" id="match-change-mode-btn" class="btn btn-outline btn-sm"><?= htmlspecialchars($t('deck.match_change_mode'), ENT_QUOTES, 'UTF-8') ?></button>
+                        <button type="button" class="btn btn-outline btn-sm" data-switch-to-flashcards><?= htmlspecialchars($t('deck.match_back_flashcards'), ENT_QUOTES, 'UTF-8') ?></button>
                     </div>
                 </article>
             <?php endif; ?>

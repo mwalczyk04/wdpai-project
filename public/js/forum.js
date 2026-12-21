@@ -1,6 +1,8 @@
 (() => {
     'use strict';
 
+    const t = (key, params) => (window.VocabI18n ? window.VocabI18n.t(key, params) : key);
+
     const showVoteStatus = (message, isError = false) => {
         const statusEl = document.getElementById('forum-vote-status');
         if (!statusEl) {
@@ -15,9 +17,9 @@
     const readApiError = async (response) => {
         try {
             const payload = await response.json();
-            return payload.error || ('Błąd HTTP ' + response.status + '.');
+            return payload.error || t('js.http_error', { status: response.status });
         } catch {
-            return 'Błąd HTTP ' + response.status + '.';
+            return t('js.http_error', { status: response.status });
         }
     };
 
@@ -31,7 +33,7 @@
         }
 
         if (csrfToken === '') {
-            showVoteStatus('Zaloguj się, aby głosować na forum.', true);
+            showVoteStatus(t('js.forum.login_to_vote'), true);
             return;
         }
 
@@ -55,14 +57,14 @@
             const data = payload.data || {};
             const votesCount = Number(data.votesCount ?? 0);
             const voted = Boolean(data.voted);
-            const targetLabel = button.dataset.voteLabel || 'wpis';
+            const targetLabel = button.dataset.voteLabel || t('js.forum.vote_item_fallback');
 
             button.textContent = '▲ ' + String(votesCount);
             button.classList.toggle('is-voted', voted);
             button.setAttribute('aria-pressed', String(voted));
-            button.setAttribute('aria-label', 'Zagłosuj na ' + targetLabel + ' (głosów: ' + String(votesCount) + ')');
+            button.setAttribute('aria-label', t('js.forum.vote_aria', { label: targetLabel, count: votesCount }));
         } catch (error) {
-            showVoteStatus(error.message || 'Nie udało się zapisać głosu.', true);
+            showVoteStatus(error.message || t('js.forum.vote_error'), true);
         } finally {
             button.disabled = false;
         }
@@ -74,7 +76,7 @@
             return;
         }
 
-        const message = form.dataset.confirm || 'Czy na pewno chcesz wykonać tę operację?';
+        const message = form.dataset.confirm || t('js.confirm_default');
         if (!window.confirm(message)) {
             event.preventDefault();
         }

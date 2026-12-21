@@ -1,6 +1,7 @@
 (() => {
     'use strict';
 
+    const t = (key, params) => (window.VocabI18n ? window.VocabI18n.t(key, params) : key);
     const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     function isValidEmail(value) {
@@ -111,16 +112,16 @@
         attachFormValidation(loginForm, [
             {
                 input: emailInput,
-                validate: () => (isValidEmail(emailInput.value) ? '' : 'Podaj poprawny adres e-mail.'),
+                validate: () => (isValidEmail(emailInput.value) ? '' : t('js.auth.invalid_email')),
             },
             {
                 input: passwordInput,
                 validate: () => {
                     if (passwordInput.value === '') {
-                        return 'Podaj hasło.';
+                        return t('js.auth.password_required');
                     }
                     if (passwordInput.value.length > 72) {
-                        return 'Hasło może mieć maksymalnie 72 znaki.';
+                        return t('js.auth.password_max');
                     }
                     return '';
                 },
@@ -145,30 +146,30 @@
                 validate: () => {
                     const trimmed = nameInput.value.trim();
                     if (trimmed === '') {
-                        return 'Podaj imię lub nick.';
+                        return t('js.auth.name_required');
                     }
                     if (trimmed.length > 100) {
-                        return 'Imię lub nick może mieć maksymalnie 100 znaków.';
+                        return t('js.auth.name_max');
                     }
                     return '';
                 },
             },
             {
                 input: emailInput,
-                validate: () => (isValidEmail(emailInput.value) ? '' : 'Podaj poprawny adres e-mail.'),
+                validate: () => (isValidEmail(emailInput.value) ? '' : t('js.auth.invalid_email')),
             },
             {
                 input: passwordInput,
                 validate: () => {
                     const value = passwordInput.value;
                     if (value.length < 8) {
-                        return 'Hasło musi mieć co najmniej 8 znaków.';
+                        return t('js.auth.password_min');
                     }
                     if (value.length > 72) {
-                        return 'Hasło może mieć maksymalnie 72 znaki.';
+                        return t('js.auth.password_max');
                     }
                     if (!/\p{L}/u.test(value) || !/\d/.test(value)) {
-                        return 'Hasło musi zawierać co najmniej jedną literę i jedną cyfrę.';
+                        return t('js.auth.password_policy');
                     }
                     return '';
                 },
@@ -178,10 +179,10 @@
                 input: confirmPasswordInput,
                 validate: () => {
                     if (confirmPasswordInput.value === '') {
-                        return 'Potwierdź hasło.';
+                        return t('js.auth.confirm_required');
                     }
                     if (confirmPasswordInput.value !== passwordInput.value) {
-                        return 'Hasła nie są takie same.';
+                        return t('js.auth.confirm_mismatch');
                     }
                     return '';
                 },

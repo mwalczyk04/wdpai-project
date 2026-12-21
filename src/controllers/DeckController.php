@@ -13,6 +13,7 @@ use App\Service\AuthService;
 use App\Service\CsrfService;
 use App\Service\DeckService;
 use App\Service\SrsService;
+use App\Service\TranslationService;
 use PDOException;
 use RuntimeException;
 
@@ -30,8 +31,9 @@ final class DeckController extends AppController
         private SrsService $srsService,
         AuthService $authService,
         CsrfService $csrfService,
+        ?TranslationService $translator = null,
     ) {
-        parent::__construct($authService, $csrfService);
+        parent::__construct($authService, $csrfService, $translator);
     }
 
     public function index(): void
@@ -41,7 +43,7 @@ final class DeckController extends AppController
 
     public function show(int $id): void
     {
-        $user = $this->requireAuthenticatedUser('Zaloguj się, aby rozpocząć naukę tej talii.');
+        $user = $this->requireAuthenticatedUser($this->t('auth.notice_study_deck'));
         if ($user === null) {
             return;
         }
@@ -54,7 +56,7 @@ final class DeckController extends AppController
 
         $deck = $deckData['deck'];
         if (!$deck->canBeViewedBy($user)) {
-            $this->renderForbidden('Ta talia nie jest publiczna i nie masz do niej dostępu.');
+            $this->renderForbidden($this->t('error.deck_view_forbidden'));
             return;
         }
 
@@ -71,11 +73,11 @@ final class DeckController extends AppController
         }
 
         $nextReviewLabel = $dueCardsCount === 0
-            ? SrsService::formatNextReviewLabel($this->srsService->findNearestNextReview($cards, $progressByCardId))
+            ? $this->translator()->formatNextReviewLabel($this->srsService->findNearestNextReview($cards, $progressByCardId))
             : null;
 
         $this->render('deck', [
-            'pageTitle' => $deck->getTitle() . ' — Szczegóły talii',
+            'pageTitle' => $this->t('deck.page_title', ['title' => $deck->getTitle()]),
             'deck' => $deck,
             'cards' => $cards,
             'progressByCardId' => $progressByCardId,
@@ -90,7 +92,7 @@ final class DeckController extends AppController
 
     public function create(): void
     {
-        $user = $this->requireAuthenticatedUser('Zaloguj się, aby utworzyć nową talię.');
+        $user = $this->requireAuthenticatedUser($this->t('auth.notice_create_deck'));
         if ($user === null) {
             return;
         }
@@ -110,7 +112,7 @@ final class DeckController extends AppController
             http_response_code(403);
             $this->renderDeckForm(
                 $formConfig,
-                ['Nieprawidłowy lub wygasły token bezpieczeństwa (CSRF). Odśwież formularz i spróbuj ponownie.'],
+                [$this->t('error.csrf_invalid_form')],
                 $old,
             );
             return;
@@ -127,7 +129,7 @@ final class DeckController extends AppController
             http_response_code(500);
             $this->renderDeckForm(
                 $formConfig,
-                ['Nie udało się zapisać okładki talii. Spróbuj ponownie.'],
+                [$this->t('deck_form.error_cover_upload')],
                 $old,
             );
             return;
@@ -136,7 +138,7 @@ final class DeckController extends AppController
             http_response_code(500);
             $this->renderDeckForm(
                 $formConfig,
-                ['Nie udało się zapisać talii w bazie danych. Spróbuj ponownie.'],
+                [$this->t('deck_form.error_db_save')],
                 $old,
             );
             return;
@@ -147,7 +149,7 @@ final class DeckController extends AppController
 
     public function edit(int $id): void
     {
-        $user = $this->requireAuthenticatedUser('Zaloguj się, aby edytować talię.');
+        $user = $this->requireAuthenticatedUser($this->t('auth.notice_edit_deck'));
         if ($user === null) {
             return;
         }
@@ -160,7 +162,7 @@ final class DeckController extends AppController
 
         $deck = $deckData['deck'];
         if (!$deck->canBeManagedBy($user)) {
-            $this->renderForbidden('Nie masz uprawnień do edycji tej talii.');
+            $this->renderForbidden($this->t('error.deck_edit_forbidden'));
             return;
         }
 
@@ -179,7 +181,7 @@ final class DeckController extends AppController
             http_response_code(403);
             $this->renderDeckForm(
                 $formConfig,
-                ['Nieprawidłowy lub wygasły token bezpieczeństwa (CSRF). Odśwież formularz i spróbuj ponownie.'],
+                [$this->t('error.csrf_invalid_form')],
                 $old,
             );
             return;
@@ -196,7 +198,7 @@ final class DeckController extends AppController
             http_response_code(500);
             $this->renderDeckForm(
                 $formConfig,
-                ['Nie udało się zapisać okładki talii. Spróbuj ponownie.'],
+                [$this->t('deck_form.error_cover_upload')],
                 $old,
             );
             return;
@@ -205,7 +207,7 @@ final class DeckController extends AppController
             http_response_code(500);
             $this->renderDeckForm(
                 $formConfig,
-                ['Nie udało się zapisać talii w bazie danych. Spróbuj ponownie.'],
+                [$this->t('deck_form.error_db_save')],
                 $old,
             );
             return;
@@ -229,7 +231,7 @@ final class DeckController extends AppController
         if (!$this->hasValidCsrf(self::DELETE_CSRF_KEY)) {
             http_response_code(403);
             $deckData = $this->deckService->getDeckWithCards($id);
-            $csrfMessage = 'Nieprawidłowy lub wygasły token bezpieczeństwa (CSRF). Odśwież formularz i spróbuj ponownie.';
+            $csrfMessage = $this->t('error.csrf_invalid_form');
 
             if ($deckData !== null && $deckData['deck']->canBeManagedBy($user)) {
                 $deck = $deckData['deck'];
@@ -251,7 +253,7 @@ final class DeckController extends AppController
         }
 
         if (!$deckData['deck']->canBeManagedBy($user)) {
-            $this->renderForbidden('Nie masz uprawnień do usunięcia tej talii.');
+            $this->renderForbidden($this->t('error.deck_delete_forbidden'));
             return;
         }
 
@@ -263,7 +265,7 @@ final class DeckController extends AppController
             $deck = $deckData['deck'];
             $this->renderDeckForm(
                 $this->buildEditFormConfig($deck),
-                ['Nie udało się usunąć talii z bazy danych. Spróbuj ponownie.'],
+                [$this->t('deck_form.error_db_delete')],
                 $this->extractDeckOldData($deck, $deckData['cards']),
             );
             return;
@@ -278,11 +280,11 @@ final class DeckController extends AppController
     private function buildCreateFormConfig(): array
     {
         return [
-            'pageTitle' => 'Nowa talia',
-            'formHeading' => 'Utwórz nową talię',
+            'pageTitle' => $this->t('deck_form.create_page_title'),
+            'formHeading' => $this->t('deck_form.create_heading'),
             'formAction' => '/decks/create',
             'cancelUrl' => '/decks',
-            'submitLabel' => 'Zapisz talię',
+            'submitLabel' => $this->t('deck_form.create_submit'),
             'csrfKey' => self::CREATE_CSRF_KEY,
             'deleteAction' => null,
         ];
@@ -296,11 +298,11 @@ final class DeckController extends AppController
         $deckId = (int) $deck->getId();
 
         return [
-            'pageTitle' => 'Edytuj talię: ' . $deck->getTitle(),
-            'formHeading' => 'Edytuj talię',
+            'pageTitle' => $this->t('deck_form.edit_page_title', ['title' => $deck->getTitle()]),
+            'formHeading' => $this->t('deck_form.edit_heading'),
             'formAction' => '/decks/' . $deckId . '/edit',
             'cancelUrl' => '/decks/' . $deckId,
-            'submitLabel' => 'Zapisz zmiany',
+            'submitLabel' => $this->t('deck_form.edit_submit'),
             'csrfKey' => self::EDIT_CSRF_KEY,
             'deleteAction' => '/decks/' . $deckId . '/delete',
         ];
@@ -353,7 +355,7 @@ final class DeckController extends AppController
         $catalogData = $this->deckService->getCatalogDecks($currentUser);
 
         $this->render('decks', [
-            'pageTitle' => 'Lista talii',
+            'pageTitle' => $this->t('decks.page_title'),
             'decks' => $catalogData['decks'],
             'cardCounts' => $catalogData['cardCounts'],
             'dueCounts' => $this->srsService->getDueCountsForDecks($currentUser, $catalogData['decks']),

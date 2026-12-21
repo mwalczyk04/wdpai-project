@@ -39,12 +39,12 @@
 
 <main class="container error-page">
     <span class="error-code"><?= (int) ($errorCode ?? 404) ?></span>
-    <h1 class="error-heading"><?= htmlspecialchars((string) ($errorHeading ?? 'Nie znaleziono strony'), ENT_QUOTES, 'UTF-8') ?></h1>
-    <p class="error-desc"><?= htmlspecialchars((string) ($errorMessage ?? 'Strona lub zasób o podanym adresie nie istnieje.'), ENT_QUOTES, 'UTF-8') ?></p>
+    <h1 class="error-heading"><?= htmlspecialchars((string) ($errorHeading ?? $t('error.404_heading')), ENT_QUOTES, 'UTF-8') ?></h1>
+    <p class="error-desc"><?= htmlspecialchars((string) ($errorMessage ?? $t('error.404_message')), ENT_QUOTES, 'UTF-8') ?></p>
     <div class="error-actions">
-        <a href="/" class="btn btn-primary">Wróć do strony głównej</a>
+        <a href="/" class="btn btn-primary"><?= htmlspecialchars($t('error.home_btn'), ENT_QUOTES, 'UTF-8') ?></a>
         <?php if ((int) ($errorCode ?? 404) === 401): ?>
-            <a href="/login" class="btn btn-outline btn-auto">Zaloguj się</a>
+            <a href="/login" class="btn btn-outline btn-auto"><?= htmlspecialchars($t('nav.login'), ENT_QUOTES, 'UTF-8') ?></a>
         <?php endif; ?>
     </div>
 </main>

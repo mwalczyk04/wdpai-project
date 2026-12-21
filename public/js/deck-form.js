@@ -1,6 +1,7 @@
 (() => {
     'use strict';
 
+    const t = (key, params) => (window.VocabI18n ? window.VocabI18n.t(key, params) : key);
     const TITLE_MAX_LENGTH = 150;
     const CARD_TEXT_MAX_LENGTH = 200;
     const CARD_EXAMPLE_MAX_LENGTH = 1000;
@@ -89,12 +90,12 @@
 
         const title = document.createElement('span');
         title.className = 'card-row-title';
-        title.textContent = 'Fiszka #' + displayNumber;
+        title.textContent = t('js.deck_form.card_title', { number: displayNumber });
 
         const removeBtn = document.createElement('button');
         removeBtn.type = 'button';
         removeBtn.className = 'btn-remove-card';
-        removeBtn.textContent = 'Usuń';
+        removeBtn.textContent = t('js.deck_form.remove');
 
         header.appendChild(title);
         header.appendChild(removeBtn);
@@ -103,31 +104,31 @@
         twoCols.className = 'grid-two-cols';
         twoCols.appendChild(
             buildFormField(
-                'Przód (pojęcie)',
+                t('js.deck_form.front_label'),
                 'card-front-' + index,
                 'cards[' + index + '][front]',
                 'front',
-                'np. negotiation',
+                t('js.deck_form.front_placeholder'),
                 CARD_TEXT_MAX_LENGTH,
             ),
         );
         twoCols.appendChild(
             buildFormField(
-                'Tył (tłumaczenie)',
+                t('js.deck_form.back_label'),
                 'card-back-' + index,
                 'cards[' + index + '][back]',
                 'back',
-                'np. negocjacje',
+                t('js.deck_form.back_placeholder'),
                 CARD_TEXT_MAX_LENGTH,
             ),
         );
 
         const exampleField = buildFormField(
-            'Przykład zdania (opcjonalny)',
+            t('js.deck_form.example_label'),
             'card-example-' + index,
             'cards[' + index + '][example]',
             'example',
-            'np. The negotiation took two hours.',
+            t('js.deck_form.example_placeholder'),
             CARD_EXAMPLE_MAX_LENGTH,
         );
 
@@ -142,7 +143,7 @@
         const confirmForms = document.querySelectorAll('form[data-confirm]');
         for (const form of confirmForms) {
             form.addEventListener('submit', (event) => {
-                const message = form.dataset.confirm || 'Czy na pewno?';
+                const message = form.dataset.confirm || t('js.deck_form.confirm_default');
                 if (!window.confirm(message)) {
                     event.preventDefault();
                 }
@@ -181,9 +182,9 @@
             let error = '';
 
             if (trimmed === '') {
-                error = 'Tytuł talii jest wymagany.';
+                error = t('js.deck_form.title_required');
             } else if (trimmed.length > TITLE_MAX_LENGTH) {
-                error = 'Tytuł talii może mieć maksymalnie 150 znaków.';
+                error = t('js.deck_form.title_max');
             }
 
             if (error === '' || forceShowError || touchedFields.has(titleInput) || titleInput.classList.contains('is-invalid')) {
@@ -223,9 +224,9 @@
 
             let frontError = '';
             if (frontVal === '') {
-                frontError = 'Pojęcie (przód fiszki) jest wymagane.';
+                frontError = t('js.deck_form.front_required');
             } else if (frontVal.length > CARD_TEXT_MAX_LENGTH) {
-                frontError = 'Pojęcie może mieć maksymalnie 200 znaków.';
+                frontError = t('js.deck_form.front_max');
             }
 
             if (frontError === '' || forceShowAll || touchedFields.has(front) || front.classList.contains('is-invalid')) {
@@ -237,9 +238,9 @@
 
             let backError = '';
             if (backVal === '') {
-                backError = 'Tłumaczenie (tył fiszki) jest wymagane.';
+                backError = t('js.deck_form.back_required');
             } else if (backVal.length > CARD_TEXT_MAX_LENGTH) {
-                backError = 'Tłumaczenie może mieć maksymalnie 200 znaków.';
+                backError = t('js.deck_form.back_max');
             }
 
             if (backError === '' || forceShowAll || touchedFields.has(back) || back.classList.contains('is-invalid')) {
@@ -251,7 +252,7 @@
 
             let exampleError = '';
             if (exampleVal.length > CARD_EXAMPLE_MAX_LENGTH) {
-                exampleError = 'Przykład może mieć maksymalnie 1000 znaków.';
+                exampleError = t('js.deck_form.example_max');
             }
             setFieldState(example, exampleError, false);
             if (exampleError !== '' && firstInvalid === null) {
@@ -267,7 +268,7 @@
             for (const row of rows) {
                 const titleEl = row.querySelector('.card-row-title');
                 if (titleEl) {
-                    titleEl.textContent = 'Fiszka #' + number;
+                    titleEl.textContent = t('js.deck_form.card_title', { number });
                 }
                 number += 1;
             }
@@ -460,7 +461,7 @@
                 previewImg.src = existingSrc;
                 preview.classList.remove('is-hidden');
                 if (fileNameEl) {
-                    fileNameEl.textContent = 'Aktualna okładka';
+                    fileNameEl.textContent = t('js.deck_form.cover_current');
                 }
             } else {
                 previewImg.removeAttribute('src');
@@ -481,14 +482,14 @@
             if (!COVER_ALLOWED_TYPES.includes(file.type)) {
                 input.value = '';
                 syncExistingPreview();
-                setCoverError('Dozwolone formaty okładki to PNG, JPG i WebP.');
+                setCoverError(t('js.deck_form.cover_format_error'));
                 return;
             }
 
             if (file.size <= 0 || file.size > COVER_MAX_BYTES) {
                 input.value = '';
                 syncExistingPreview();
-                setCoverError('Okładka może mieć maksymalnie 2 MB.');
+                setCoverError(t('js.deck_form.cover_size_error'));
                 return;
             }
 

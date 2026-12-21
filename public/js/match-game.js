@@ -1,6 +1,7 @@
 (() => {
     'use strict';
 
+    const t = (key, params) => (window.VocabI18n ? window.VocabI18n.t(key, params) : key);
     const WAVE_SIZE = 6;
     const TIMED_DURATION_SECONDS = 120;
     const WRONG_FEEDBACK_MS = 450;
@@ -165,7 +166,10 @@
                     waveBadgeEl.hidden = true;
                 } else {
                     waveBadgeEl.hidden = false;
-                    waveBadgeEl.textContent = 'Fala ' + (currentWaveIndex + 1) + ' z ' + waves.length;
+                    waveBadgeEl.textContent = t('js.match.wave', {
+                        current: currentWaveIndex + 1,
+                        total: waves.length,
+                    });
                 }
             }
 
@@ -233,12 +237,12 @@
             const accuracy = attempts === 0 ? 0 : Math.round((totalMatched / attempts) * 100);
 
             if (resultTitleEl) {
-                resultTitleEl.textContent = won ? 'Wszystkie pary dopasowane!' : 'Czas minął!';
+                resultTitleEl.textContent = won ? t('js.match.win_title') : t('js.match.lose_title');
             }
             if (resultSubtitleEl) {
                 resultSubtitleEl.textContent = timeMode === 'timed'
-                    ? 'Tryb: Szybka runda (2:00)'
-                    : 'Tryb: Bez limitu czasu';
+                    ? t('js.match.mode_timed')
+                    : t('js.match.mode_untimed');
             }
             if (statTimeEl) {
                 statTimeEl.textContent = formatTime(elapsedSeconds);
@@ -283,7 +287,7 @@
             }
 
             showScreen('result');
-            announce(won ? 'Wszystkie pary dopasowane.' : 'Czas minął.');
+            announce(won ? t('js.match.win_announce') : t('js.match.lose_announce'));
         };
 
         const startGame = (mode) => {
@@ -305,7 +309,7 @@
             showScreen('play');
             renderCurrentWave();
             updateTimerDisplay();
-            announce('Rozpoczęto grę w dopasowywanie.');
+            announce(t('js.match.start_announce'));
 
             timerId = window.setInterval(() => {
                 elapsedSeconds += 1;
@@ -373,7 +377,7 @@
                 matchedInWave += 1;
                 totalMatched += 1;
                 updateHud();
-                announce('Poprawne dopasowanie.');
+                announce(t('js.match.correct_announce'));
 
                 const currentWave = waves[currentWaveIndex] || [];
                 if (matchedInWave >= currentWave.length) {
@@ -386,7 +390,7 @@
                             currentWaveIndex += 1;
                             renderCurrentWave();
                             isLocked = false;
-                            announce('Kolejna fala par.');
+                            announce(t('js.match.next_wave_announce'));
                         }, NEXT_WAVE_DELAY_MS);
                     } else {
                         finishGame(true);
@@ -410,7 +414,7 @@
             defBtn.classList.add('is-wrong');
             termBtn.setAttribute('aria-pressed', 'false');
             defBtn.setAttribute('aria-pressed', 'false');
-            announce('Błędna para. Spróbuj ponownie.');
+            announce(t('js.match.wrong_announce'));
 
             scheduleTimeout(() => {
                 termBtn.classList.remove('is-wrong');

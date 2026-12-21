@@ -7,13 +7,28 @@ namespace App\Controller;
 use App\Model\User;
 use App\Service\AuthService;
 use App\Service\CsrfService;
+use App\Service\TranslationService;
 
 abstract class AppController
 {
     public function __construct(
         protected ?AuthService $authService = null,
         protected ?CsrfService $csrfService = null,
+        protected ?TranslationService $translator = null,
     ) {
+    }
+
+    protected function translator(): TranslationService
+    {
+        return $this->translator ??= new TranslationService();
+    }
+
+    /**
+     * @param array<string, int|float|string> $params
+     */
+    protected function t(string $key, array $params = []): string
+    {
+        return $this->translator()->t($key, $params);
     }
 
     protected function isGet(): bool
@@ -31,9 +46,8 @@ abstract class AppController
         return $this->authService?->getCurrentUser();
     }
 
-    protected function requireAuthenticatedUser(
-        string $flashMessage = 'Zaloguj się, aby uzyskać dostęp do tej strony.',
-    ): ?User {
+    protected function requireAuthenticatedUser(?string $flashMessage = null): ?User
+    {
         $user = $this->getCurrentUser();
         if ($user !== null) {
             return $user;
@@ -42,14 +56,17 @@ abstract class AppController
         if ($this->isPost()) {
             $this->renderErrorPage(
                 401,
-                'Wymagane logowanie',
-                'Zaloguj się, aby wykonać tę operację.',
+                $this->t('error.401_heading'),
+                $this->t('error.401_message'),
             );
             return null;
         }
 
         if (!($this->authService?->hasFlash('auth_notice') ?? false)) {
-            $this->authService?->setFlash('auth_notice', $flashMessage);
+            $this->authService?->setFlash(
+                'auth_notice',
+                $flashMessage ?? $this->t('auth.notice_default'),
+            );
         }
         $this->redirect('/login');
     }
@@ -63,6 +80,13 @@ abstract class AppController
         if (!is_file($templatePath)) {
             throw new \RuntimeException('View not found: ' . $template);
         }
+
+        $translator = $this->translator();
+        $variables['translator'] = $translator;
+        $variables['locale'] = $translator->getLocale();
+        $variables['t'] = static fn (string $key, array $params = []): string => $translator->t($key, $params);
+        $variables['localeCsrfToken'] = $this->csrfService?->getToken(DefaultController::LOCALE_CSRF_KEY) ?? '';
+        $variables['jsTranslations'] = $translator->getJsTranslations();
 
         if (!array_key_exists('currentUser', $variables)) {
             $currentUser = $this->getCurrentUser();
@@ -83,19 +107,27 @@ abstract class AppController
 
     protected function renderNotFound(): void
     {
-        $this->renderErrorPage(404, 'Nie znaleziono strony', 'Strona lub zasób o podanym adresie nie istnieje.');
+        $this->renderErrorPage(
+            404,
+            $this->t('error.404_heading'),
+            $this->t('error.404_message'),
+        );
     }
 
-    protected function renderForbidden(string $message = 'Nie masz uprawnień do wykonania tej operacji.'): void
+    protected function renderForbidden(?string $message = null): void
     {
-        $this->renderErrorPage(403, 'Brak dostępu', $message);
+        $this->renderErrorPage(
+            403,
+            $this->t('error.403_heading'),
+            $message ?? $this->t('error.403_message'),
+        );
     }
 
     protected function renderErrorPage(int $statusCode, string $heading, string $message): void
     {
         http_response_code($statusCode);
         $this->render('error', [
-            'pageTitle' => $statusCode . ' — ' . $heading,
+            'pageTitle' => $this->t('error.page_title', ['code' => $statusCode, 'heading' => $heading]),
             'errorCode' => $statusCode,
             'errorHeading' => $heading,
             'errorMessage' => $message,

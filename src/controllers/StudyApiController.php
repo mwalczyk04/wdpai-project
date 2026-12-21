@@ -9,6 +9,7 @@ use App\Model\User;
 use App\Service\AuthService;
 use App\Service\CsrfService;
 use App\Service\SrsService;
+use App\Service\TranslationService;
 use JsonException;
 use PDOException;
 
@@ -23,8 +24,9 @@ final class StudyApiController extends AppController
         private SrsService $srsService,
         AuthService $authService,
         CsrfService $csrfService,
+        ?TranslationService $translator = null,
     ) {
-        parent::__construct($authService, $csrfService);
+        parent::__construct($authService, $csrfService, $translator);
     }
 
     public function review(int $id): never
@@ -41,7 +43,7 @@ final class StudyApiController extends AppController
                 JSON_THROW_ON_ERROR,
             );
         } catch (JsonException) {
-            $this->json(['error' => 'Niepoprawny JSON.'], 400);
+            $this->json(['error' => $this->t('api.invalid_json')], 400);
         }
 
         if (
@@ -49,7 +51,7 @@ final class StudyApiController extends AppController
             || !array_key_exists('rating', $payload)
             || !is_string($payload['rating'])
         ) {
-            $this->json(['error' => 'Pole rating jest wymagane.'], 422);
+            $this->json(['error' => $this->t('api.study_rating_required')], 422);
         }
 
         try {
@@ -58,15 +60,15 @@ final class StudyApiController extends AppController
             $this->json(['error' => implode(' ', $exception->getErrors())], 422);
         } catch (PDOException $exception) {
             error_log('SRS card review error: ' . $exception->getMessage());
-            $this->json(['error' => 'Nie udało się zapisać oceny fiszki.'], 500);
+            $this->json(['error' => $this->t('api.study_save_error')], 500);
         }
 
         if ($result['status'] === 'not_found') {
-            $this->json(['error' => 'Fiszka nie istnieje.'], 404);
+            $this->json(['error' => $this->t('api.study_card_not_found')], 404);
         }
 
         if ($result['status'] === 'forbidden') {
-            $this->json(['error' => 'Brak dostępu do tej fiszki.'], 403);
+            $this->json(['error' => $this->t('api.study_card_forbidden')], 403);
         }
 
         $this->json(['data' => $result['progress']->toArray()]);
@@ -76,7 +78,7 @@ final class StudyApiController extends AppController
     {
         $user = $this->getCurrentUser();
         if ($user === null) {
-            $this->json(['error' => 'Zaloguj się, aby zapisywać postępy nauki.'], 401);
+            $this->json(['error' => $this->t('api.study_auth_required')], 401);
         }
 
         return $user;
@@ -89,7 +91,7 @@ final class StudyApiController extends AppController
             : null;
 
         if (!($this->csrfService?->validateToken($token, self::STUDY_REVIEW_CSRF_KEY) ?? false)) {
-            $this->json(['error' => 'Niepoprawny token CSRF.'], 403);
+            $this->json(['error' => $this->t('api.csrf_invalid')], 403);
         }
     }
 }

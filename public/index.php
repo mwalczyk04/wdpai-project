@@ -27,6 +27,7 @@ use App\Service\DeckService;
 use App\Service\ForumService;
 use App\Service\MailService;
 use App\Service\SrsService;
+use App\Service\TranslationService;
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
 
@@ -49,21 +50,33 @@ set_exception_handler(static function (Throwable $exception): never {
     http_response_code(500);
     $requestPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 
+    $translator = null;
+    try {
+        $translator = new TranslationService();
+    } catch (Throwable) {
+    }
+
+    $locale = $translator?->getLocale() ?? 'pl';
+    $t = static fn (string $key, array $params = []): string => $translator?->t($key, $params) ?? $key;
+    $errorHeading = $translator !== null ? $translator->t('error.500_heading') : 'Błąd serwera';
+    $errorMessage = $translator !== null
+        ? $translator->t('error.500_message')
+        : 'Wystąpił nieoczekiwany błąd serwera. Spróbuj ponownie później.';
+
     if (str_starts_with($requestPath, '/api/')) {
         header('Content-Type: application/json; charset=utf-8');
         echo json_encode(
-            ['error' => 'Wystąpił nieoczekiwany błąd serwera.'],
+            ['error' => $errorMessage],
             JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE,
         );
         exit;
     }
 
     try {
-        $pageTitle = '500 — Błąd serwera';
+        $pageTitle = '500 — ' . $errorHeading;
         $errorCode = 500;
-        $errorHeading = 'Błąd serwera';
-        $errorMessage = 'Wystąpił nieoczekiwany błąd serwera. Spróbuj ponownie później.';
         $hideHeader = true;
+        $jsTranslations = $translator?->getJsTranslations() ?? [];
 
         $viewsPath = __DIR__ . '/views';
         ob_start();
@@ -72,7 +85,7 @@ set_exception_handler(static function (Throwable $exception): never {
         require $viewsPath . '/layout.html.php';
     } catch (Throwable) {
         header('Content-Type: text/plain; charset=utf-8');
-        echo 'Wystąpił nieoczekiwany błąd serwera.';
+        echo $errorMessage;
     }
 
     exit;
@@ -94,6 +107,7 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+$translationService = new TranslationService($isHttps);
 $database = new Database();
 $csrfService = new CsrfService();
 $coverUploadService = new CoverUploadService();
@@ -168,6 +182,7 @@ $routing->registerControllerFactory(
         $createSrsService(),
         $getAuthService(),
         $csrfService,
+        $translationService,
     ),
 );
 $routing->registerControllerFactory(
@@ -177,6 +192,7 @@ $routing->registerControllerFactory(
         $createSrsService(),
         $getAuthService(),
         $csrfService,
+        $translationService,
     ),
 );
 $routing->registerControllerFactory(
@@ -186,6 +202,7 @@ $routing->registerControllerFactory(
         $createSrsService(),
         $getAuthService(),
         $csrfService,
+        $translationService,
     ),
 );
 $routing->registerControllerFactory(
@@ -194,6 +211,7 @@ $routing->registerControllerFactory(
         $createForumService(),
         $getAuthService(),
         $csrfService,
+        $translationService,
     ),
 );
 $routing->registerControllerFactory(
@@ -202,6 +220,7 @@ $routing->registerControllerFactory(
         $createForumService(),
         $getAuthService(),
         $csrfService,
+        $translationService,
     ),
 );
 $routing->registerControllerFactory(
@@ -210,6 +229,7 @@ $routing->registerControllerFactory(
         $getAuthService(),
         $csrfService,
         new MailService(),
+        $translationService,
     ),
 );
 $routing->registerControllerFactory(
@@ -217,6 +237,7 @@ $routing->registerControllerFactory(
     static fn (): AdminController => new AdminController(
         $getAuthService(),
         $csrfService,
+        $translationService,
     ),
 );
 $routing->registerControllerFactory(
@@ -225,6 +246,7 @@ $routing->registerControllerFactory(
         $getUserRepository(),
         $getAuthService(),
         $csrfService,
+        $translationService,
     ),
 );
 $routing->registerControllerFactory(
@@ -233,11 +255,13 @@ $routing->registerControllerFactory(
         $createSrsService(),
         $getAuthService(),
         $csrfService,
+        $translationService,
     ),
 );
 
 // TU BĘDZIEMY DEFINIOWAĆ WSZYSTKIE TRASY WYSTĘPUJĄCE W NASZYM PROJEKCIE
 $routing->get('/', DefaultController::class, 'index');
+$routing->post('/locale', DefaultController::class, 'switchLocale');
 $routing->get('/decks', DeckController::class, 'index');
 $routing->get('/decks/create', DeckController::class, 'create');
 $routing->post('/decks/create', DeckController::class, 'create');
@@ -281,7 +305,10 @@ if (!$routeFound) {
     if (str_starts_with($requestPath, '/api/')) {
         http_response_code(404);
         header('Content-Type: application/json; charset=utf-8');
-        echo json_encode(['error' => 'Nie znaleziono zasobu API.'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        echo json_encode(
+            ['error' => $translationService->t('api.not_found')],
+            JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE,
+        );
         exit;
     }
 
@@ -291,5 +318,6 @@ if (!$routeFound) {
         $createSrsService(),
         $getAuthService(),
         $csrfService,
+        $translationService,
     ))->notFound();
 }

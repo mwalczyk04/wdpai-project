@@ -10,9 +10,11 @@ $versionedAsset = static function (string $path) use ($publicDir): string {
 
     return $path;
 };
+$activeLocale = (string) ($locale ?? 'pl');
+$jsDict = is_array($jsTranslations ?? null) ? $jsTranslations : [];
 ?>
 <!doctype html>
-<html lang="pl">
+<html lang="<?= htmlspecialchars($activeLocale, ENT_QUOTES, 'UTF-8') ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -34,6 +36,8 @@ $versionedAsset = static function (string $path) use ($publicDir): string {
             } catch (e) {}
         })();
     </script>
+    <script id="i18n-data" type="application/json"><?= json_encode($jsDict, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) ?></script>
+    <script src="<?= htmlspecialchars($versionedAsset('/js/i18n.js'), ENT_QUOTES, 'UTF-8') ?>" defer></script>
     <script src="<?= htmlspecialchars($versionedAsset('/js/theme.js'), ENT_QUOTES, 'UTF-8') ?>" defer></script>
     <script src="<?= htmlspecialchars($versionedAsset('/js/user-menu.js'), ENT_QUOTES, 'UTF-8') ?>" defer></script>
     <?php if (!empty($scripts) && is_array($scripts)): ?>

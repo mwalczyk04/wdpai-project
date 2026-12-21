@@ -1,6 +1,7 @@
 (() => {
     'use strict';
 
+    const t = (key, params) => (window.VocabI18n ? window.VocabI18n.t(key, params) : key);
     const catalog = document.querySelector('[data-decks-catalog]');
     if (!catalog) {
         return;
@@ -54,7 +55,7 @@
 
             const img = document.createElement('img');
             img.src = deck.coverPath;
-            img.alt = 'Okładka talii ' + String(deck.title || '');
+            img.alt = t('js.catalog.cover_alt', { title: String(deck.title || '') });
             img.className = 'card-cover-img';
             img.loading = 'lazy';
 
@@ -70,7 +71,7 @@
 
         header.append(
             createBadge(String(deck.languageCode || '')),
-            createBadge('Poziom ' + String(deck.cefrLevel || '')),
+            createBadge(t('js.catalog.level', { level: String(deck.cefrLevel || '') })),
             createBadge(String(deck.statusLabel || ''), statusClasses),
         );
 
@@ -80,22 +81,24 @@
 
         const metaEl = document.createElement('p');
         metaEl.className = 'card-meta';
-        metaEl.append(document.createTextNode(String(deck.cardsCountLabel || '0 fiszek')));
+        metaEl.append(document.createTextNode(String(deck.cardsCountLabel || t('js.catalog.cards_fallback'))));
 
         if (deck.dueCount !== null && deck.dueCount !== undefined && Number(deck.cardsCount) > 0) {
             const dueCount = Number(deck.dueCount);
             const dueSpan = document.createElement('span');
             dueSpan.className = 'due-indicator ' + (dueCount > 0 ? 'due-indicator--pending' : 'due-indicator--done');
-            dueSpan.textContent = dueCount > 0 ? String(dueCount) + ' do powtórki' : 'Na bieżąco';
+            dueSpan.textContent = dueCount > 0
+                ? t('js.catalog.due_count', { count: dueCount })
+                : t('js.catalog.caught_up');
             metaEl.append(document.createTextNode(' · '), dueSpan);
         }
 
-        metaEl.append(document.createTextNode(' · ' + String(deck.shortDescription || 'Brak opisu')));
+        metaEl.append(document.createTextNode(' · ' + String(deck.shortDescription || t('js.catalog.no_description'))));
 
         const studyLink = document.createElement('a');
         studyLink.href = String(deck.url || '/decks');
         studyLink.className = 'btn btn-outline card-study-btn';
-        studyLink.textContent = 'Ucz się';
+        studyLink.textContent = t('js.catalog.study');
 
         article.append(header, titleEl, metaEl, studyLink);
         return article;
@@ -104,21 +107,21 @@
     const renderEmptyState = () => {
         const section = document.createElement('section');
         section.className = 'card empty-state';
-        section.setAttribute('aria-label', 'Brak talii');
+        section.setAttribute('aria-label', t('js.catalog.empty_aria'));
 
         const heading = document.createElement('h2');
         heading.className = 'card-title';
-        heading.textContent = 'Brak talii pasujących do filtrów';
+        heading.textContent = t('js.catalog.empty_title');
 
         const description = document.createElement('p');
         description.className = 'card-meta';
-        description.textContent = 'Zmień kryteria wyszukiwania lub wyczyść wybrane filtry.';
+        description.textContent = t('js.catalog.empty_desc');
 
         const actions = document.createElement('div');
         const resetBtn = document.createElement('button');
         resetBtn.type = 'button';
         resetBtn.className = 'btn btn-outline btn-sm';
-        resetBtn.textContent = 'Wyczyść filtry';
+        resetBtn.textContent = t('js.catalog.clear_filters');
         resetBtn.addEventListener('click', resetFilters);
         actions.appendChild(resetBtn);
 
@@ -127,7 +130,7 @@
     };
 
     const renderDecks = (decks) => {
-        countInfoEl.textContent = 'Łącznie talii: ' + decks.length;
+        countInfoEl.textContent = t('js.catalog.total_count', { count: decks.length });
 
         if (decks.length === 0) {
             renderEmptyState();
@@ -136,7 +139,7 @@
 
         const grid = document.createElement('section');
         grid.className = 'deck-grid';
-        grid.setAttribute('aria-label', 'Lista talii');
+        grid.setAttribute('aria-label', t('js.catalog.list_aria'));
         grid.append(...decks.map(createDeckCard));
         resultsEl.replaceChildren(grid);
     };
@@ -168,7 +171,7 @@
         }
         activeController = new AbortController();
 
-        setStatus('Wyszukiwanie talii…');
+        setStatus(t('js.catalog.searching'));
 
         try {
             const response = await fetch(endpoint + buildQueryString(), {
@@ -177,7 +180,7 @@
             });
 
             if (!response.ok) {
-                throw new Error('Nie udało się pobrać listy talii (HTTP ' + response.status + ').');
+                throw new Error(t('js.catalog.fetch_error', { status: response.status }));
             }
 
             const payload = await response.json();
@@ -188,7 +191,7 @@
             if (error.name === 'AbortError') {
                 return;
             }
-            setStatus(error.message || 'Wystąpił błąd połączenia podczas filtrowania talii.', true);
+            setStatus(error.message || t('js.catalog.connection_error'), true);
         }
     };
 

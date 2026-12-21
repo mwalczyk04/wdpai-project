@@ -1,6 +1,7 @@
 (() => {
     'use strict';
 
+    const t = (key, params) => (window.VocabI18n ? window.VocabI18n.t(key, params) : key);
     const RATING_BY_KEY = {
         '1': 'again',
         '2': 'hard',
@@ -154,22 +155,22 @@
             }
 
             if (inCaughtUpState) {
-                progressEl.textContent = '(Na bieżąco · 0 z ' + cards.length + ' do powtórki)';
+                progressEl.textContent = t('js.study.progress_caught_up', { total: cards.length });
                 return;
             }
 
             if (sessionFinished) {
-                progressEl.textContent = '(Ukończono ' + sessionTotal + ' z ' + sessionTotal + ')';
+                progressEl.textContent = t('js.study.progress_done', { total: sessionTotal });
                 return;
             }
 
             const currentIndex = Math.min(completedCount + 1, sessionTotal);
             const currentCard = queue[0];
             const isRepeat = currentCard && repeatedIds.has(currentCard.id);
-            const suffix = isPracticeAll ? '' : ' do powtórki';
+            const suffix = isPracticeAll ? '' : t('js.study.due_suffix');
             progressEl.textContent = isRepeat
-                ? '(Powtórka · ' + currentIndex + ' z ' + sessionTotal + suffix + ')'
-                : '(Karta ' + currentIndex + ' z ' + sessionTotal + suffix + ')';
+                ? t('js.study.progress_repeat', { current: currentIndex, total: sessionTotal, suffix })
+                : t('js.study.progress_card', { current: currentIndex, total: sessionTotal, suffix });
         };
 
         const renderCurrentCard = () => {
@@ -188,9 +189,9 @@
             flashcardEl.classList.toggle('is-flipped', isFlipped);
 
             if (sideBadgeEl) {
-                const sideText = isFlipped ? 'Tłumaczenie' : 'Pojęcie';
+                const sideText = isFlipped ? t('js.study.side_back') : t('js.study.side_front');
                 sideBadgeEl.textContent = repeatedIds.has(card.id)
-                    ? sideText + ' · Powtórka'
+                    ? sideText + ' · ' + t('js.study.repeat_badge')
                     : sideText;
             }
 
@@ -236,7 +237,10 @@
             renderProgress();
 
             if (summaryMetaEl) {
-                summaryMetaEl.textContent = 'Przećwiczono ' + sessionTotal + ' fiszek w czasie ' + formatDuration(startedAt) + '.';
+                summaryMetaEl.textContent = t('js.study.summary_meta', {
+                    count: sessionTotal,
+                    duration: formatDuration(startedAt),
+                });
             }
 
             for (const key of Object.keys(statEls)) {
@@ -282,7 +286,7 @@
                 });
 
                 if (!response.ok) {
-                    let errorMessage = 'Nie udało się zapisać oceny (HTTP ' + response.status + ').';
+                    let errorMessage = t('js.study.save_error', { status: response.status });
                     try {
                         const errorPayload = await response.json();
                         if (errorPayload && errorPayload.error) {
@@ -314,7 +318,7 @@
 
                 renderCurrentCard();
             } catch (error) {
-                setSyncError(error.message || 'Błąd połączenia podczas zapisywania oceny.');
+                setSyncError(error.message || t('js.study.connection_error'));
                 setRatingsEnabled(true);
             } finally {
                 isSubmitting = false;

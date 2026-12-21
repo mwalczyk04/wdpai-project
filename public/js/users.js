@@ -1,6 +1,7 @@
 (() => {
     'use strict';
 
+    const t = (key, params) => (window.VocabI18n ? window.VocabI18n.t(key, params) : key);
     const panel = document.querySelector('[data-users-panel]');
     if (!panel) {
         return;
@@ -41,7 +42,7 @@
     };
 
     const syncStatusBadge = (badgeEl, role, isBlocked) => {
-        badgeEl.textContent = isBlocked ? 'Zablokowany' : role;
+        badgeEl.textContent = isBlocked ? t('js.users.blocked') : role;
         badgeEl.classList.toggle('is-blocked', isBlocked);
         badgeEl.classList.toggle('is-admin', !isBlocked && role === 'ADMIN');
     };
@@ -85,14 +86,14 @@
         if (Number(user.id) === currentUserId) {
             const selfBadge = document.createElement('span');
             selfBadge.className = 'user-row__self-badge';
-            selfBadge.textContent = 'Twoje konto';
+            selfBadge.textContent = t('js.users.self');
             actions.appendChild(selfBadge);
         } else {
-            const blockLabel = user.isBlocked ? 'Odblokuj użytkownika' : 'Zablokuj użytkownika';
+            const blockLabel = user.isBlocked ? t('js.users.unblock') : t('js.users.block');
             const blockIcon = user.isBlocked ? 'fa-lock-open' : 'fa-lock';
             actions.append(
                 createActionButton('block', blockLabel, blockIcon),
-                createActionButton('delete', 'Usuń użytkownika', 'fa-trash'),
+                createActionButton('delete', t('js.users.delete'), 'fa-trash'),
             );
         }
 
@@ -104,8 +105,8 @@
         list.replaceChildren(...users.map(createUserRow));
         setStatus(
             users.length === 0
-                ? 'Brak użytkowników.'
-                : 'Liczba użytkowników: ' + users.length,
+                ? t('js.users.empty')
+                : t('js.users.count', { count: users.length }),
         );
     };
 
@@ -118,11 +119,11 @@
         } catch (error) {
         }
 
-        return 'Błąd HTTP ' + response.status + '.';
+        return t('js.http_error', { status: response.status });
     };
 
     const loadUsers = async () => {
-        setStatus('Pobieranie użytkowników…');
+        setStatus(t('js.users.loading'));
         refreshButton.disabled = true;
 
         try {
@@ -138,7 +139,7 @@
             const users = Array.isArray(payload.data) ? payload.data : [];
             renderUsers(users);
         } catch (error) {
-            setStatus(error.message || 'Nie udało się pobrać listy użytkowników.', true);
+            setStatus(error.message || t('js.users.load_error'), true);
         } finally {
             refreshButton.disabled = false;
         }
@@ -149,7 +150,7 @@
         const nextBlocked = row.dataset.blocked !== 'true';
 
         button.disabled = true;
-        setStatus(nextBlocked ? 'Blokowanie użytkownika…' : 'Odblokowywanie użytkownika…');
+        setStatus(nextBlocked ? t('js.users.blocking') : t('js.users.unblocking'));
 
         try {
             const response = await fetch(endpoint + '/' + userId + '/block', {
@@ -178,13 +179,13 @@
             }
 
             button.replaceChildren(createIcon(isBlocked ? 'fa-lock-open' : 'fa-lock'));
-            const nextLabel = isBlocked ? 'Odblokuj użytkownika' : 'Zablokuj użytkownika';
+            const nextLabel = isBlocked ? t('js.users.unblock') : t('js.users.block');
             button.setAttribute('aria-label', nextLabel);
             button.title = nextLabel;
 
-            setStatus(isBlocked ? 'Użytkownik zablokowany.' : 'Użytkownik odblokowany.');
+            setStatus(isBlocked ? t('js.users.blocked_done') : t('js.users.unblocked_done'));
         } catch (error) {
-            setStatus(error.message || 'Nie udało się zmienić statusu blokady.', true);
+            setStatus(error.message || t('js.users.block_error'), true);
         } finally {
             button.disabled = false;
         }
@@ -192,12 +193,12 @@
 
     const deleteUser = async (row, button) => {
         const userId = row.dataset.userId;
-        if (!window.confirm('Czy na pewno usunąć tego użytkownika?')) {
+        if (!window.confirm(t('js.users.delete_confirm'))) {
             return;
         }
 
         button.disabled = true;
-        setStatus('Usuwanie użytkownika…');
+        setStatus(t('js.users.deleting'));
 
         try {
             const response = await fetch(endpoint + '/' + userId, {
@@ -216,12 +217,12 @@
             const remaining = list.querySelectorAll('[data-user-id]').length;
             setStatus(
                 remaining === 0
-                    ? 'Brak użytkowników.'
-                    : 'Użytkownik usunięty. Pozostało: ' + remaining,
+                    ? t('js.users.empty')
+                    : t('js.users.deleted_count', { count: remaining }),
             );
         } catch (error) {
             button.disabled = false;
-            setStatus(error.message || 'Nie udało się usunąć użytkownika.', true);
+            setStatus(error.message || t('js.users.delete_error'), true);
         }
     };
 

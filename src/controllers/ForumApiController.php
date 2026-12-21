@@ -8,6 +8,7 @@ use App\Model\User;
 use App\Service\AuthService;
 use App\Service\CsrfService;
 use App\Service\ForumService;
+use App\Service\TranslationService;
 use PDOException;
 
 /**
@@ -21,8 +22,9 @@ final class ForumApiController extends AppController
         private ForumService $forumService,
         AuthService $authService,
         CsrfService $csrfService,
+        ?TranslationService $translator = null,
     ) {
-        parent::__construct($authService, $csrfService);
+        parent::__construct($authService, $csrfService, $translator);
     }
 
     public function voteThread(int $id): never
@@ -34,11 +36,11 @@ final class ForumApiController extends AppController
             $result = $this->forumService->toggleThreadVote($id, $user);
         } catch (PDOException $exception) {
             error_log('Forum thread vote error: ' . $exception->getMessage());
-            $this->json(['error' => 'Nie udało się zapisać głosu.'], 500);
+            $this->json(['error' => $this->t('api.forum_vote_error')], 500);
         }
 
         if ($result === null) {
-            $this->json(['error' => 'Wątek nie istnieje.'], 404);
+            $this->json(['error' => $this->t('api.forum_thread_not_found')], 404);
         }
 
         $this->json(['data' => $result]);
@@ -53,11 +55,11 @@ final class ForumApiController extends AppController
             $result = $this->forumService->toggleReplyVote($id, $user);
         } catch (PDOException $exception) {
             error_log('Forum reply vote error: ' . $exception->getMessage());
-            $this->json(['error' => 'Nie udało się zapisać głosu.'], 500);
+            $this->json(['error' => $this->t('api.forum_vote_error')], 500);
         }
 
         if ($result === null) {
-            $this->json(['error' => 'Odpowiedź nie istnieje.'], 404);
+            $this->json(['error' => $this->t('api.forum_reply_not_found')], 404);
         }
 
         $this->json(['data' => $result]);
@@ -67,7 +69,7 @@ final class ForumApiController extends AppController
     {
         $user = $this->getCurrentUser();
         if ($user === null) {
-            $this->json(['error' => 'Zaloguj się, aby głosować na forum.'], 401);
+            $this->json(['error' => $this->t('api.forum_auth_required')], 401);
         }
 
         return $user;
@@ -80,7 +82,7 @@ final class ForumApiController extends AppController
             : null;
 
         if (!($this->csrfService?->validateToken($token, self::FORUM_VOTE_CSRF_KEY) ?? false)) {
-            $this->json(['error' => 'Niepoprawny token CSRF.'], 403);
+            $this->json(['error' => $this->t('api.csrf_invalid')], 403);
         }
     }
 }

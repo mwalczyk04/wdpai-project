@@ -9,6 +9,7 @@ use App\Exception\ValidationException;
 use App\Service\AuthService;
 use App\Service\CsrfService;
 use App\Service\MailService;
+use App\Service\TranslationService;
 use PDOException;
 use RuntimeException;
 
@@ -25,8 +26,9 @@ final class SecurityController extends AppController
         AuthService $authService,
         CsrfService $csrfService,
         private MailService $mailer,
+        ?TranslationService $translator = null,
     ) {
-        parent::__construct($authService, $csrfService);
+        parent::__construct($authService, $csrfService, $translator);
     }
 
     public function login(): void
@@ -35,17 +37,19 @@ final class SecurityController extends AppController
             $this->redirect('/');
         }
 
+        $loginTitle = $this->t('auth.login_page_title');
+
         if (!$this->isPost()) {
             $success = $this->authService?->consumeFlash('auth_success');
             if ($success === null && ($_GET['registered'] ?? '') === '1') {
-                $success = 'Konto zostało utworzone. Możesz się zalogować.';
+                $success = $this->t('auth.registered_success');
             }
 
             $warning = (($_GET['mail'] ?? '') === 'failed')
-                ? 'Nie udało się wysłać wiadomości powitalnej.'
+                ? $this->t('auth.welcome_mail_failed')
                 : null;
 
-            $this->renderAuth('login', 'VocabHub — Logowanie', [
+            $this->renderAuth('login', $loginTitle, [
                 'csrfToken' => $this->csrfService?->getToken(self::LOGIN_CSRF_KEY) ?? '',
                 'success' => $success,
                 'warning' => $warning,
@@ -62,10 +66,10 @@ final class SecurityController extends AppController
 
         if (!($this->csrfService?->validateToken($submittedToken, self::LOGIN_CSRF_KEY) ?? false)) {
             http_response_code(403);
-            $this->renderAuth('login', 'VocabHub — Logowanie', [
+            $this->renderAuth('login', $loginTitle, [
                 'csrfToken' => $this->csrfService?->getToken(self::LOGIN_CSRF_KEY) ?? '',
                 'old' => ['email' => $email],
-                'errors' => ['Formularz wygasł. Odśwież stronę i spróbuj ponownie.'],
+                'errors' => [$this->t('auth.form_expired')],
             ]);
             return;
         }
@@ -77,7 +81,7 @@ final class SecurityController extends AppController
         } catch (TooManyRequestsException $exception) {
             http_response_code(429);
             header('Retry-After: ' . $exception->getRetryAfterSeconds());
-            $this->renderAuth('login', 'VocabHub — Logowanie', [
+            $this->renderAuth('login', $loginTitle, [
                 'csrfToken' => $this->csrfService?->getToken(self::LOGIN_CSRF_KEY) ?? '',
                 'old' => ['email' => $email],
                 'errors' => [$exception->getMessage()],
@@ -85,7 +89,7 @@ final class SecurityController extends AppController
             return;
         } catch (ValidationException $exception) {
             http_response_code(403);
-            $this->renderAuth('login', 'VocabHub — Logowanie', [
+            $this->renderAuth('login', $loginTitle, [
                 'csrfToken' => $this->csrfService?->getToken(self::LOGIN_CSRF_KEY) ?? '',
                 'old' => ['email' => $email],
                 'errors' => $exception->getErrors(),
@@ -95,10 +99,10 @@ final class SecurityController extends AppController
 
         if ($user === null) {
             http_response_code(422);
-            $this->renderAuth('login', 'VocabHub — Logowanie', [
+            $this->renderAuth('login', $loginTitle, [
                 'csrfToken' => $this->csrfService?->getToken(self::LOGIN_CSRF_KEY) ?? '',
                 'old' => ['email' => $email],
-                'errors' => ['Nieprawidłowy adres e-mail lub hasło.'],
+                'errors' => [$this->t('auth.invalid_credentials')],
             ]);
             return;
         }
@@ -112,8 +116,10 @@ final class SecurityController extends AppController
             $this->redirect('/');
         }
 
+        $registerTitle = $this->t('auth.register_page_title');
+
         if (!$this->isPost()) {
-            $this->renderAuth('register', 'VocabHub — Rejestracja', [
+            $this->renderAuth('register', $registerTitle, [
                 'csrfToken' => $this->csrfService?->getToken(self::REGISTER_CSRF_KEY) ?? '',
                 'old' => ['name' => '', 'email' => ''],
                 'errors' => [],
@@ -130,10 +136,10 @@ final class SecurityController extends AppController
 
         if (!($this->csrfService?->validateToken($submittedToken, self::REGISTER_CSRF_KEY) ?? false)) {
             http_response_code(403);
-            $this->renderAuth('register', 'VocabHub — Rejestracja', [
+            $this->renderAuth('register', $registerTitle, [
                 'csrfToken' => $this->csrfService?->getToken(self::REGISTER_CSRF_KEY) ?? '',
                 'old' => $old,
-                'errors' => ['Formularz wygasł. Odśwież stronę i spróbuj ponownie.'],
+                'errors' => [$this->t('auth.form_expired')],
             ]);
             return;
         }
@@ -142,7 +148,7 @@ final class SecurityController extends AppController
             $this->authService?->register($name, $email, $password, $confirmPassword);
         } catch (ValidationException $exception) {
             http_response_code(422);
-            $this->renderAuth('register', 'VocabHub — Rejestracja', [
+            $this->renderAuth('register', $registerTitle, [
                 'csrfToken' => $this->csrfService?->getToken(self::REGISTER_CSRF_KEY) ?? '',
                 'old' => $old,
                 'errors' => $exception->getErrors(),
@@ -151,10 +157,10 @@ final class SecurityController extends AppController
         } catch (PDOException $exception) {
             error_log('User register error: ' . $exception->getMessage());
             http_response_code(500);
-            $this->renderAuth('register', 'VocabHub — Rejestracja', [
+            $this->renderAuth('register', $registerTitle, [
                 'csrfToken' => $this->csrfService?->getToken(self::REGISTER_CSRF_KEY) ?? '',
                 'old' => $old,
-                'errors' => ['Nie udało się utworzyć konta. Spróbuj ponownie.'],
+                'errors' => [$this->t('auth.register_failed')],
             ]);
             return;
         }
@@ -175,7 +181,7 @@ final class SecurityController extends AppController
         $submittedToken = is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : null;
 
         if (!($this->csrfService?->validateToken($submittedToken, self::LOGOUT_CSRF_KEY) ?? false)) {
-            $this->renderForbidden('Nieprawidłowy lub wygasły token bezpieczeństwa (CSRF).');
+            $this->renderForbidden($this->t('error.csrf_invalid'));
             return;
         }
 

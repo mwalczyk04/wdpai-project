@@ -12,16 +12,16 @@ $currentUserId = (int) ($currentUserId ?? 0);
     >
         <header class="page-header page-header-row users-panel__header">
             <div>
-                <p class="users-panel__eyebrow">Administracja</p>
-                <h1 class="page-title">Użytkownicy</h1>
+                <p class="users-panel__eyebrow"><?= htmlspecialchars($t('admin.eyebrow'), ENT_QUOTES, 'UTF-8') ?></p>
+                <h1 class="page-title"><?= htmlspecialchars($t('admin.heading'), ENT_QUOTES, 'UTF-8') ?></h1>
             </div>
-            <button type="button" class="btn btn-outline btn-sm" data-users-refresh>Odśwież</button>
+            <button type="button" class="btn btn-outline btn-sm" data-users-refresh><?= htmlspecialchars($t('common.refresh'), ENT_QUOTES, 'UTF-8') ?></button>
         </header>
 
         <p class="users-panel__status" data-users-status role="status" aria-live="polite">
-            Pobieranie użytkowników…
+            <?= htmlspecialchars($t('admin.loading'), ENT_QUOTES, 'UTF-8') ?>
         </p>
 
-        <ul class="users-list" data-users-list aria-label="Lista użytkowników"></ul>
+        <ul class="users-list" data-users-list aria-label="<?= htmlspecialchars($t('admin.list_aria'), ENT_QUOTES, 'UTF-8') ?>"></ul>
     </section>
 </main>

@@ -12,6 +12,7 @@ use App\Model\User;
 use App\Service\AuthService;
 use App\Service\CsrfService;
 use App\Service\ForumService;
+use App\Service\TranslationService;
 use PDOException;
 
 /**
@@ -31,8 +32,9 @@ final class ForumController extends AppController
         private ForumService $forumService,
         AuthService $authService,
         CsrfService $csrfService,
+        ?TranslationService $translator = null,
     ) {
-        parent::__construct($authService, $csrfService);
+        parent::__construct($authService, $csrfService, $translator);
     }
 
     public function index(): void
@@ -55,7 +57,7 @@ final class ForumController extends AppController
         );
 
         $this->render('forum-index', [
-            'pageTitle' => 'VocabHub — Forum',
+            'pageTitle' => $this->t('forum.page_title'),
             'styles' => ['/css/forum.css'],
             'threads' => $threads,
             'filters' => [
@@ -83,7 +85,7 @@ final class ForumController extends AppController
 
     public function create(): void
     {
-        $user = $this->requireAuthenticatedUser('Zaloguj się, aby utworzyć nowy wątek.');
+        $user = $this->requireAuthenticatedUser($this->t('auth.notice_create_thread'));
         if ($user === null) {
             return;
         }
@@ -102,7 +104,7 @@ final class ForumController extends AppController
             http_response_code(403);
             $this->renderThreadForm(
                 $formConfig,
-                ['Nieprawidłowy lub wygasły token bezpieczeństwa (CSRF). Odśwież formularz i spróbuj ponownie.'],
+                [$this->t('error.csrf_invalid_form')],
                 $old,
             );
             return;
@@ -119,7 +121,7 @@ final class ForumController extends AppController
             http_response_code(500);
             $this->renderThreadForm(
                 $formConfig,
-                ['Nie udało się zapisać wątku w bazie danych. Spróbuj ponownie.'],
+                [$this->t('forum.error_create_thread')],
                 $old,
             );
             return;
@@ -130,7 +132,7 @@ final class ForumController extends AppController
 
     public function edit(int $id): void
     {
-        $user = $this->requireAuthenticatedUser('Zaloguj się, aby edytować wątek.');
+        $user = $this->requireAuthenticatedUser($this->t('auth.notice_edit_thread'));
         if ($user === null) {
             return;
         }
@@ -142,7 +144,7 @@ final class ForumController extends AppController
         }
 
         if (!$thread->canBeManagedBy($user)) {
-            $this->renderForbidden('Nie masz uprawnień do edycji tego wątku.');
+            $this->renderForbidden($this->t('forum.error_edit_thread_forbidden'));
             return;
         }
 
@@ -165,7 +167,7 @@ final class ForumController extends AppController
             http_response_code(403);
             $this->renderThreadForm(
                 $formConfig,
-                ['Nieprawidłowy lub wygasły token bezpieczeństwa (CSRF). Odśwież formularz i spróbuj ponownie.'],
+                [$this->t('error.csrf_invalid_form')],
                 $old,
             );
             return;
@@ -182,7 +184,7 @@ final class ForumController extends AppController
             http_response_code(500);
             $this->renderThreadForm(
                 $formConfig,
-                ['Nie udało się zaktualizować wątku w bazie danych. Spróbuj ponownie.'],
+                [$this->t('forum.error_update_thread')],
                 $old,
             );
             return;
@@ -204,7 +206,7 @@ final class ForumController extends AppController
         }
 
         if (!$this->hasValidCsrf(self::DELETE_CSRF_KEY)) {
-            $this->renderForbidden('Nieprawidłowy lub wygasły token bezpieczeństwa (CSRF). Odśwież stronę i spróbuj ponownie.');
+            $this->renderForbidden($this->t('error.csrf_invalid_form'));
             return;
         }
 
@@ -215,7 +217,7 @@ final class ForumController extends AppController
         }
 
         if (!$thread->canBeManagedBy($user)) {
-            $this->renderForbidden('Nie masz uprawnień do usunięcia tego wątku.');
+            $this->renderForbidden($this->t('forum.error_delete_thread_forbidden'));
             return;
         }
 
@@ -223,7 +225,7 @@ final class ForumController extends AppController
             $this->forumService->deleteThread($id);
         } catch (PDOException $exception) {
             error_log('Forum thread delete error: ' . $exception->getMessage());
-            $this->renderErrorPage(500, 'Błąd serwera', 'Nie udało się usunąć wątku z bazy danych.');
+            $this->renderErrorPage(500, $this->t('error.500_heading'), $this->t('forum.error_delete_thread'));
             return;
         }
 
@@ -238,12 +240,12 @@ final class ForumController extends AppController
         }
 
         if (!$user->isAdmin()) {
-            $this->renderForbidden('Tylko administrator może przypinać wątki.');
+            $this->renderForbidden($this->t('forum.error_only_admin_pin'));
             return;
         }
 
         if (!$this->hasValidCsrf(self::MODERATE_CSRF_KEY)) {
-            $this->renderForbidden('Nieprawidłowy lub wygasły token bezpieczeństwa (CSRF).');
+            $this->renderForbidden($this->t('error.csrf_invalid'));
             return;
         }
 
@@ -263,12 +265,12 @@ final class ForumController extends AppController
         }
 
         if (!$user->isAdmin()) {
-            $this->renderForbidden('Tylko administrator może zamykać lub otwierać wątki.');
+            $this->renderForbidden($this->t('forum.error_only_admin_lock'));
             return;
         }
 
         if (!$this->hasValidCsrf(self::MODERATE_CSRF_KEY)) {
-            $this->renderForbidden('Nieprawidłowy lub wygasły token bezpieczeństwa (CSRF).');
+            $this->renderForbidden($this->t('error.csrf_invalid'));
             return;
         }
 
@@ -288,7 +290,7 @@ final class ForumController extends AppController
         }
 
         if (!$this->hasValidCsrf(self::REPLY_CREATE_CSRF_KEY)) {
-            $this->renderForbidden('Nieprawidłowy lub wygasły token bezpieczeństwa (CSRF).');
+            $this->renderForbidden($this->t('error.csrf_invalid'));
             return;
         }
 
@@ -300,7 +302,7 @@ final class ForumController extends AppController
 
         $thread = $data['thread'];
         if (!$thread->canReceiveRepliesFrom($user)) {
-            $this->renderForbidden('Ten wątek jest zamknięty. Nie można dodawać nowych odpowiedzi.');
+            $this->renderForbidden($this->t('forum.error_thread_locked_reply'));
             return;
         }
 
@@ -320,7 +322,7 @@ final class ForumController extends AppController
             return;
         } catch (PDOException $exception) {
             error_log('Forum reply create error: ' . $exception->getMessage());
-            $this->renderErrorPage(500, 'Błąd serwera', 'Nie udało się zapisać odpowiedzi w bazie danych.');
+            $this->renderErrorPage(500, $this->t('error.500_heading'), $this->t('forum.error_create_reply'));
             return;
         }
 
@@ -340,7 +342,7 @@ final class ForumController extends AppController
         }
 
         if (!$this->hasValidCsrf(self::REPLY_EDIT_CSRF_KEY)) {
-            $this->renderForbidden('Nieprawidłowy lub wygasły token bezpieczeństwa (CSRF).');
+            $this->renderForbidden($this->t('error.csrf_invalid'));
             return;
         }
 
@@ -351,7 +353,7 @@ final class ForumController extends AppController
         }
 
         if (!$reply->canBeManagedBy($user)) {
-            $this->renderForbidden('Nie masz uprawnień do edycji tej odpowiedzi.');
+            $this->renderForbidden($this->t('forum.error_edit_reply_forbidden'));
             return;
         }
 
@@ -363,7 +365,7 @@ final class ForumController extends AppController
 
         $thread = $data['thread'];
         if ($thread->isLocked() && !$user->isAdmin()) {
-            $this->renderForbidden('Ten wątek jest zamknięty. Nie można edytować odpowiedzi.');
+            $this->renderForbidden($this->t('forum.error_thread_locked_edit'));
             return;
         }
 
@@ -382,7 +384,7 @@ final class ForumController extends AppController
             return;
         } catch (PDOException $exception) {
             error_log('Forum reply update error: ' . $exception->getMessage());
-            $this->renderErrorPage(500, 'Błąd serwera', 'Nie udało się zaktualizować odpowiedzi w bazie danych.');
+            $this->renderErrorPage(500, $this->t('error.500_heading'), $this->t('forum.error_update_reply'));
             return;
         }
 
@@ -397,7 +399,7 @@ final class ForumController extends AppController
         }
 
         if (!$this->hasValidCsrf(self::REPLY_DELETE_CSRF_KEY)) {
-            $this->renderForbidden('Nieprawidłowy lub wygasły token bezpieczeństwa (CSRF).');
+            $this->renderForbidden($this->t('error.csrf_invalid'));
             return;
         }
 
@@ -408,7 +410,7 @@ final class ForumController extends AppController
         }
 
         if (!$reply->canBeManagedBy($user)) {
-            $this->renderForbidden('Nie masz uprawnień do usunięcia tej odpowiedzi.');
+            $this->renderForbidden($this->t('forum.error_delete_reply_forbidden'));
             return;
         }
 
@@ -418,7 +420,7 @@ final class ForumController extends AppController
             $this->forumService->deleteReply($id);
         } catch (PDOException $exception) {
             error_log('Forum reply delete error: ' . $exception->getMessage());
-            $this->renderErrorPage(500, 'Błąd serwera', 'Nie udało się usunąć odpowiedzi z bazy danych.');
+            $this->renderErrorPage(500, $this->t('error.500_heading'), $this->t('forum.error_delete_reply'));
             return;
         }
 
@@ -431,11 +433,11 @@ final class ForumController extends AppController
     private function buildCreateFormConfig(): array
     {
         return [
-            'pageTitle' => 'Nowy wątek — Forum',
-            'formHeading' => 'Utwórz nowy wątek',
+            'pageTitle' => $this->t('forum.form_create_page_title'),
+            'formHeading' => $this->t('forum.form_create_heading'),
             'formAction' => '/forum/create',
             'cancelUrl' => '/forum',
-            'submitLabel' => 'Opublikuj wątek',
+            'submitLabel' => $this->t('forum.form_create_submit'),
             'csrfKey' => self::CREATE_CSRF_KEY,
             'deleteAction' => null,
         ];
@@ -449,11 +451,11 @@ final class ForumController extends AppController
         $threadId = (int) $thread->getId();
 
         return [
-            'pageTitle' => 'Edytuj wątek: ' . $thread->getTitle(),
-            'formHeading' => 'Edytuj wątek',
+            'pageTitle' => $this->t('forum.form_edit_page_title', ['title' => $thread->getTitle()]),
+            'formHeading' => $this->t('forum.form_edit_heading'),
             'formAction' => '/forum/' . $threadId . '/edit',
             'cancelUrl' => '/forum/' . $threadId,
-            'submitLabel' => 'Zapisz zmiany',
+            'submitLabel' => $this->t('forum.form_edit_submit'),
             'csrfKey' => self::EDIT_CSRF_KEY,
             'deleteAction' => '/forum/' . $threadId . '/delete',
         ];
@@ -543,7 +545,7 @@ final class ForumController extends AppController
         $canReply = $thread->canReceiveRepliesFrom($currentUser);
 
         $this->render('forum', [
-            'pageTitle' => $thread->getTitle() . ' — Forum',
+            'pageTitle' => $this->t('forum.thread_page_title', ['title' => $thread->getTitle()]),
             'styles' => ['/css/forum.css'],
             'scripts' => ['/js/forum.js'],
             'thread' => $thread,

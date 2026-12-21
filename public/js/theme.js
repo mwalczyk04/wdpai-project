@@ -28,11 +28,11 @@ function syncThemeToggle() {
     }
 
     const isDark = getCurrentTheme() === 'dark';
+    const label = window.VocabI18n
+        ? window.VocabI18n.t(isDark ? 'js.theme.enable_light' : 'js.theme.enable_dark')
+        : (isDark ? 'Włącz jasny motyw' : 'Włącz ciemny motyw');
     themeToggle.setAttribute('aria-pressed', String(isDark));
-    themeToggle.setAttribute(
-        'aria-label',
-        isDark ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'
-    );
+    themeToggle.setAttribute('aria-label', label);
     
     const icon = document.createElement('i');
     icon.className = isDark ? 'fa-regular fa-sun' : 'fa-regular fa-moon';
